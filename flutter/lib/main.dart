@@ -301,20 +301,40 @@ class _ToolboxState extends State<Toolbox> {
     ]),
     if(syntheticReport) Text(t('ДЕМОНСТРАЦІЙНІ ДАНІ','SYNTHETIC DATA'),style:const TextStyle(fontWeight:FontWeight.bold)),
     deviceDetails(),
-    if(importedDevices!=null) panel(t('Технічний звіт','Maintenance report'),[
-      Text(t('Звіт містить імпортовані версії та повідомлення. Перед поширенням перевір його вміст.','The report contains imported versions and alerts. Review before sharing.')),
-      SelectableText(DeviceMaintenanceReport.text(importedDevices!,uk:uk)),
-      copyButton(t('Копіювати технічний звіт','Copy maintenance report'),syntheticReport?null:DeviceMaintenanceReport.text(importedDevices!,uk:uk)),
-      saveFileButton('txt',syntheticReport?null:DeviceMaintenanceReport.text(importedDevices!,uk:uk)),
+    panel(t('Робота зі звітом','Report tools'),[
+      ListTile(leading:const Icon(Icons.description_outlined),
+        title:Text(t('Технічний звіт','Maintenance report')),
+        subtitle:Text(t('Перегляд та експорт','Preview and export')),
+        trailing:const Icon(Icons.chevron_right),onTap:()=>setState(()=>tab=2)),
+      ListTile(leading:const Icon(Icons.compare_arrows),
+        title:Text(t('Порівняти звіти','Compare reports')),
+        trailing:const Icon(Icons.chevron_right),onTap:()=>setState(()=>tab=1)),
+      ListTile(leading:const Icon(Icons.history),
+        title:Text(t('Переглянути історію','View history')),
+        trailing:const Icon(Icons.chevron_right),onTap:()=>setState(()=>tab=3)),
     ]),
-    dashboardStatus(),
-    if(report==null) panel(t('Перші кроки','Getting started'),[
-      Text(t('1. Імпортуй JSON або відкрий синтетичне демо.',
-        '1. Import JSON or open the synthetic demo.')),
-      const SizedBox(height:6),
-      Text(t('2. Переглянь структурний звіт і за потреби збережи його в історії.',
-        '2. Review the structure report and optionally save it to history.')),
-    ]),
+  ]);
+  Widget maintenancePanel(){
+    final devices=importedDevices;
+    final preview=devices==null?null:DeviceMaintenanceReport.text(devices,uk:uk);
+    final export=syntheticReport||busy?null:preview;
+    return panel(t('Технічний звіт','Maintenance report'),[
+      if(preview==null) Text(t('Імпортуй підтримуваний діагностичний файл на вкладці «Огляд».','Import a supported diagnostic file on Overview.')),
+      if(syntheticReport) Text(t('ДЕМОНСТРАЦІЙНІ ДАНІ — експорт вимкнено.','SYNTHETIC DATA — export disabled.')),
+      Text(t('Версії та повідомлення з файлу. Перед поширенням перевір вміст.','Versions and alerts from the file. Review contents before sharing.')),
+      if(preview!=null) SelectableText(preview),
+      Wrap(spacing:8,runSpacing:8,children:[
+        copyButton(t('Копіювати технічний звіт','Copy maintenance report'),export),
+        saveFileButton('txt',export,name:'starlink-maintenance',label:t('Технічний TXT','Maintenance TXT')),
+        if(Platform.isAndroid) saveFileButton('pdf',export,name:'starlink-maintenance',label:t('Технічний PDF','Maintenance PDF')),
+      ]),
+      if(!Platform.isAndroid) Text(t('PDF доступний лише на Android.','PDF is Android-only.')),
+    ]);
+  }
+  Widget structuralTools()=>ExpansionTile(
+    title:Text(t('Додатково: структура JSON','Advanced: JSON structure')),
+    children:[
+      dashboardStatus(),
     if(report!=null) panel(t('Структура','Structure'),[
       Wrap(spacing:18,runSpacing:8,children:[for(final k in ['nodes','keys','depth']) Column(children:[
         Text(report![k].toString(),style:const TextStyle(fontSize:28)),
@@ -326,9 +346,9 @@ class _ToolboxState extends State<Toolbox> {
       SelectableText(Explanation.text(report!,uk:uk)),
       copyButton(t('Копіювати TXT','Copy TXT'),Explanation.text(report!,uk:uk))
     ]),
-    assistantHelp(),
-    quickAccess(),
-  ]);
+      assistantHelp(),
+    ],
+  );
   Widget comparison()=>panel(t('Порівняння звітів','Compare reports'),[
     Text(t('Зафіксуйте базу, потім імпортуйте інший файл.','Set the baseline, then import another file.')),
     FilledButton(onPressed:report==null||busy?null:()=>setState((){baseline=report;baselineDevices=importedDevices;}),child:Text(t('Зафіксувати базу','Set baseline'))),
@@ -347,9 +367,9 @@ class _ToolboxState extends State<Toolbox> {
   ]);
   bool exporting = false;
   static const exportChannel = MethodChannel('ua.payalnik.toolbox/export');
-  Widget saveFileButton(String format, String? value) => Builder(builder:(ctx) =>
+  Widget saveFileButton(String format, String? value,{String name='starlink-toolbox-report',String? label}) => Builder(builder:(ctx) =>
     OutlinedButton.icon(icon:const Icon(Icons.save_alt),
-      label:Text(t('Зберегти файл','Save file')+' '+format.toUpperCase()),
+      label:Text(label??(t('Зберегти файл','Save file')+' '+format.toUpperCase())),
       onPressed:value==null||exporting?null:() async {
         setState(()=>exporting=true);
         String? message;
@@ -357,17 +377,17 @@ class _ToolboxState extends State<Toolbox> {
           final bool? saved;
           if(Platform.isWindows || Platform.isLinux) {
             final destination = await getSaveLocation(
-              suggestedName:'starlink-toolbox-report.'+format,
+              suggestedName:name+'.'+format,
               acceptedTypeGroups:[XTypeGroup(label:format.toUpperCase(),extensions:[format])]);
             if(destination==null) {
               saved=false;
             } else {
-              await XFile.fromData(utf8.encode(value),name:'starlink-toolbox-report.'+format)
+              await XFile.fromData(utf8.encode(value),name:name+'.'+format)
                 .saveTo(destination.path);
               saved=true;
             }
           } else {
-            saved=await exportChannel.invokeMethod<bool>('saveReport',{'format':format,'text':value});
+            saved=await exportChannel.invokeMethod<bool>('saveReport',{'format':format,'text':value,'name':name});
           }
           if(saved==true) message=t('Файл збережено','File saved');
         } catch (_) {
@@ -378,7 +398,9 @@ class _ToolboxState extends State<Toolbox> {
         if(ctx.mounted&&message!=null) ScaffoldMessenger.of(ctx).showSnackBar(SnackBar(content:Text(message)));
       }));
   Widget reports()=>Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[
+    maintenancePanel(),
     revisionCatalog(),
+    structuralTools(),
     panel(t('Структурний звіт','Structure report'),[
     Text(t('Лише агреговані лічильники; вони також можуть бути чутливими.','Aggregate counts only; these may still be sensitive.')),
     copyButton(t('Копіювати JSON','Copy JSON'),report==null?null:pretty(report)),
@@ -470,7 +492,7 @@ class _ToolboxState extends State<Toolbox> {
     if(persistence.preferencesFailed) Text(t('Запис налаштувань не підтверджено.','Preferences save unconfirmed.')),
     const Divider(),
     Text(t('Конфіденційність','Privacy'),style:const TextStyle(fontWeight:FontWeight.bold)),
-    Text(t('Вихідні JSON-файли не зберігаються у базі історії. Копіювання звітів передає агреговані дані до системного буфера обміну.','Source JSON files are not stored in history. Copying reports sends aggregate data to the system clipboard.')),
+    Text(t('Вихідні JSON-файли не зберігаються у базі історії. Технічні звіти можуть містити імпортовані версії та повідомлення.','Source JSON files are not stored in history. Maintenance reports may contain imported versions and alerts.')),
     Text(t('Локальна SQLite не має окремого шифрування. Android-резервування вимкнено у конфігурації; експортовані файли та системні копії поза контролем програми.','Local SQLite is not separately encrypted. Android backup is disabled in configuration; exported files and system copies are outside app control.')),
     const Divider(),
     moduleChecks(),
@@ -506,7 +528,7 @@ class _ToolboxState extends State<Toolbox> {
           const Text('$appVersion Alpha • ПАЯЛЬНИК TECH 🇺🇦'),
           const SizedBox(height:8),
           Text(t('Незалежний прототип. Не афілійований зі SpaceX.','Independent prototype. Not affiliated with SpaceX.')),
-          Text(t('Лише локальний структурний аналіз JSON.','Local JSON structure analysis only.')),
+          Text(t('Офлайн-перегляд полів діагностичних файлів та структури JSON. Без підключення до обладнання.','Offline diagnostic file field viewer and JSON structure analysis. No device connection.')),
         ])),
         actions:[TextButton(onPressed:()=>Navigator.pop(dialog),child:Text(t('Закрити','Close')))],
       )),
