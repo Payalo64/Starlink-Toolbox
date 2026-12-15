@@ -65,6 +65,7 @@ class _ToolboxState extends State<Toolbox> {
   final history = <Map<String,int>>[];
   final revisions=RevisionCatalog();
   String? catalogNotice;
+  bool syntheticReport=false;
   String? notice;
   Future<void> writes = Future<void>.value();
   @override void initState() {
@@ -112,7 +113,7 @@ class _ToolboxState extends State<Toolbox> {
     setState(() { uk = language ?? uk; dark = theme ?? dark; });
     persist(preferences:true);
   }
-  Future<void> analyze(Future<String?> Function() load) async {
+  Future<void> analyze(Future<String?> Function() load,{bool demo=false}) async {
     if (busy) return;
     setState(() { busy = true; notice = null; catalogNotice=null; });
     try {
@@ -120,9 +121,9 @@ class _ToolboxState extends State<Toolbox> {
       if (source == null) return;
       final r = await compute(DebugDataViewer.inspect, source);
       final details=r.remove('deviceDetails');
-      if (mounted) setState(() { report = r; importedDevices=details is Map<String,dynamic>?details:null; notice = 'ok'; });
+      if (mounted) setState(() { report = r; importedDevices=details is Map<String,dynamic>?details:null; syntheticReport=demo; notice = demo?'demo':'ok'; });
     } catch (e) {
-      if (mounted) setState(() { report = null; importedDevices=null; notice = e is FormatException ? e.message : 'read'; });
+      if (mounted) setState(() { report = null; importedDevices=null; syntheticReport=false; notice = e is FormatException ? e.message : 'read'; });
     } finally { if (mounted) setState(() => busy = false); }
   }
   Future<void> pick() => analyze(() async {
@@ -133,6 +134,7 @@ class _ToolboxState extends State<Toolbox> {
     return readJsonText(file.openRead(), Analyzer.maxBytes);
   });
   String message(String code) => switch(code) {
+    'demo' => t('Синтетичний приклад, не дані реального пристрою.','Synthetic example, not actual device data.'),
     'ok' => t('Файл прочитано. Дані відображають стан на момент створення звіту.', 'File read. Data describes the report capture, not live status.'),
     'size' => t('Файл перевищує 5 МіБ.', 'File exceeds 5 MiB.'),
     'timeout' => t('Читання файлу перервано: джерело не відповідає.', 'File reading stopped: source did not respond.'),
@@ -267,7 +269,7 @@ class _ToolboxState extends State<Toolbox> {
   Widget revisionCatalog()=>panel(t('Довідник ревізій','Revision reference'),[
     Text(t('Унікальні назви ревізій лише на час сеансу. Це не облік окремих пристроїв.','Distinct revision labels for this session only. This is not an inventory of individual devices.')),
     OutlinedButton.icon(icon:const Icon(Icons.bookmark_add_outlined),
-      onPressed:busy||importedDevices==null?null:()=>setState((){
+      onPressed:busy||syntheticReport||importedDevices==null?null:()=>setState((){
         final count=revisions.add(importedDevices!);
         catalogNotice=count==0?'none':'added';
       }),label:Text(t('Додати ревізії зі звіту','Add revisions from report'))),
@@ -291,18 +293,19 @@ class _ToolboxState extends State<Toolbox> {
         OutlinedButton.icon(onPressed:busy?null:()=>analyze(() async=>
           (await Clipboard.getData(Clipboard.kTextPlain))?.text),
           icon:const Icon(Icons.content_paste),label:Text(t('Вставити JSON','Paste JSON'))),
-        OutlinedButton(onPressed:busy?null:()=>analyze(() async=>'{"dish":{"deviceInfo":{"hardwareVersion":"fixture_dish","softwareVersion":"fixture.v1"},"alerts":{"thermalShutdown":true}},"router":{"deviceInfo":{"hardwareVersion":"fixture_router"}}}'),child:Text(t('Синтетичне демо','Synthetic demo'))),
-        TextButton(onPressed:busy||(report==null&&baseline==null&&notice==null)?null:()=>setState((){report=null;baseline=null;importedDevices=null;baselineDevices=null;notice=null;catalogNotice=null;}),child:Text(t('Очистити','Clear')))
+        OutlinedButton(onPressed:busy?null:()=>analyze(() async=>'{"dish":{"deviceInfo":{"hardwareVersion":"fixture_dish","softwareVersion":"fixture.v1"},"alerts":{"thermalShutdown":true}},"router":{"deviceInfo":{"hardwareVersion":"fixture_router"}}}',demo:true),child:Text(t('Синтетичне демо','Synthetic demo'))),
+        TextButton(onPressed:busy||(report==null&&baseline==null&&notice==null)?null:()=>setState((){report=null;baseline=null;importedDevices=null;baselineDevices=null;notice=null;catalogNotice=null;syntheticReport=false;}),child:Text(t('Очистити','Clear')))
       ]),
       if(busy) const LinearProgressIndicator(),
       if(notice!=null) Text(message(notice!)),
     ]),
+    if(syntheticReport) Text(t('ДЕМОНСТРАЦІЙНІ ДАНІ','SYNTHETIC DATA'),style:const TextStyle(fontWeight:FontWeight.bold)),
     deviceDetails(),
     if(importedDevices!=null) panel(t('Технічний звіт','Maintenance report'),[
       Text(t('Звіт містить імпортовані версії та повідомлення. Перед поширенням перевір його вміст.','The report contains imported versions and alerts. Review before sharing.')),
       SelectableText(DeviceMaintenanceReport.text(importedDevices!,uk:uk)),
-      copyButton(t('Копіювати технічний звіт','Copy maintenance report'),DeviceMaintenanceReport.text(importedDevices!,uk:uk)),
-      saveFileButton('txt',DeviceMaintenanceReport.text(importedDevices!,uk:uk)),
+      copyButton(t('Копіювати технічний звіт','Copy maintenance report'),syntheticReport?null:DeviceMaintenanceReport.text(importedDevices!,uk:uk)),
+      saveFileButton('txt',syntheticReport?null:DeviceMaintenanceReport.text(importedDevices!,uk:uk)),
     ]),
     dashboardStatus(),
     if(report==null) panel(t('Перші кроки','Getting started'),[
