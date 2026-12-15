@@ -65,11 +65,19 @@ class _ToolboxState extends State<Toolbox> {
   @override void initState() {
     super.initState();
     persistence.historyFailed = widget.databaseFailed;
+    // A bad preference must never hide valid SQLite history or prevent the
+    // other preference from being restored.
+    persistence.preferencesFailed = widget.prefs == null;
     try {
       uk = widget.prefs?.getBool('toolbox.uk') ?? true;
+    } catch (_) { persistence.preferencesFailed = true; }
+    try {
       dark = widget.prefs?.getBool('toolbox.dark') ?? true;
-      history.addAll(widget.initialHistory ?? HistoryStore.restore(widget.prefs?.getString(HistoryStore.key)));
-    } catch (_) { persistence.preferencesFailed = true; persistence.historyFailed = true; }
+    } catch (_) { persistence.preferencesFailed = true; }
+    try {
+      history.addAll(widget.initialHistory ??
+        HistoryStore.restore(widget.prefs?.getString(HistoryStore.key)));
+    } catch (_) { persistence.historyFailed = true; }
   }
   String t(String u, String e) => uk ? u : e;
   String pretty(Object? v) => const JsonEncoder.withIndent('  ').convert(v);
@@ -449,7 +457,11 @@ class _ToolboxState extends State<Toolbox> {
     SwitchListTile(title:Text(t('Темна тема','Dark theme')),value:dark,onChanged:(v)=>changePreferences(theme:v)),
     TextButton(onPressed:()=>changePreferences(language:true,theme:true),child:Text(t('Скинути налаштування','Reset preferences'))),
     Text((widget.database==null&&widget.prefs==null)||storageFailed?t('Локальний запис недоступний або не підтверджений.','Local storage unavailable or unconfirmed.'):t('Локальне сховище доступне.','Local storage available.')),
-    if(persistence.preferencesFailed) Text(t('Запис налаштувань не підтверджено.','Preferences save unconfirmed.')),
+    if(persistence.preferencesFailed)...[
+      Text(t('Збереження налаштувань не підтверджено.','Preferences persistence unconfirmed.')),
+      if(widget.prefs!=null) OutlinedButton(onPressed:()=>persist(preferences:true),
+        child:Text(t('Повторити запис налаштувань','Retry saving preferences'))),
+    ],
     const Divider(),
     Text(t('Конфіденційність','Privacy'),style:const TextStyle(fontWeight:FontWeight.bold)),
     Text(t('Вихідні JSON-файли не зберігаються у базі історії. Копіювання звітів передає агреговані дані до системного буфера обміну.','Source JSON files are not stored in history. Copying reports sends aggregate data to the system clipboard.')),
