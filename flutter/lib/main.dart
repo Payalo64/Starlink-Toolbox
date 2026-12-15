@@ -302,6 +302,14 @@ class _ToolboxState extends State<Toolbox> {
       copyButton(t('Копіювати TXT','Copy TXT'),Explanation.text(report!,uk:uk))
     ]),
     assistantHelp(),
+    panel(t('Інженерні довідники','Technical references'),[
+      for(final (index,label,icon) in <(int,String,IconData)>[
+        (0,t('Каталог моделей','Model catalog'),Icons.devices_outlined),
+        (1,t('Довідник повідомлень','Status message reference'),Icons.info_outline),
+        (2,t('Довідка про прошивки','Firmware reference'),Icons.system_update_alt),
+      ]) ListTile(leading:Icon(icon),title:Text(label),trailing:const Icon(Icons.chevron_right),
+        onTap:()=>setState((){referenceSection=index;tab=5;})),
+    ]),
     quickAccess(),
   ]);
   Widget comparisonMetrics(Map<String,dynamic> a, Map<String,dynamic> b) {
@@ -462,6 +470,19 @@ class _ToolboxState extends State<Toolbox> {
         })),
     ],
   ]);
+  int referenceSection = 0;
+  Widget referenceHub() => Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[
+    Wrap(spacing:8,runSpacing:4,children:[
+      for(final (index,label,icon) in <(int,String,IconData)>[
+        (0,t('Обладнання','Equipment'),Icons.devices_outlined),
+        (1,t('Повідомлення','Messages'),Icons.info_outline),
+        (2,t('Прошивки','Firmware'),Icons.system_update_alt),
+      ]) ChoiceChip(label:Text(label),avatar:Icon(icon,size:18),
+        selected:referenceSection==index,
+        onSelected:(_)=>setState(()=>referenceSection=index)),
+    ]),
+    switch(referenceSection){0=>equipmentReference(),1=>statusReference(),_=>firmwareReference()},
+  ]);
   String normalizeReference(String value) => value.toLowerCase()
       .replaceAll(RegExp("[’'ʼ]"),'').replaceAll(RegExp(r'\s+'),' ').trim();
   bool referenceMatches(String query, List<String> fields) {
@@ -613,7 +634,7 @@ class _ToolboxState extends State<Toolbox> {
     body:SafeArea(child:Center(child:ConstrainedBox(constraints:const BoxConstraints(maxWidth:900),child:ListView(
       key:ValueKey<int>(tab),
       padding:const EdgeInsets.all(8),children:[const Text('$appVersion ALPHA • ПАЯЛЬНИК TECH',style:TextStyle(fontSize:12)),const SizedBox(height:4),
-      switch(tab){0=>overview(),1=>comparison(),2=>reports(),3=>historyPanel(),4=>settings(),_=>Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[equipmentReference(),statusReference(),firmwareReference()])}])))),
+      switch(tab){0=>overview(),1=>comparison(),2=>reports(),3=>historyPanel(),4=>settings(),_=>Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[referenceHub()])}])))),
     bottomNavigationBar:NavigationBar(height:64,selectedIndex:tab,onDestinationSelected:(i)=>setState(()=>tab=i),destinations:[
       NavigationDestination(icon:const Icon(Icons.dashboard_outlined),label:t('Огляд','Overview')),
       NavigationDestination(icon:const Icon(Icons.compare_arrows),label:t('Порівняння','Compare')),
