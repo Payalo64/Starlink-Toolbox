@@ -11,7 +11,11 @@ No device connectivity, account access, activation checks or equipment health di
 TEST-RESULTS.txt records prior local archive testing, not a new GitHub Actions run. The 0.7.3 build passed Android CI and 24 Flutter tests. User screenshots confirm 0.7.3 launches and opens settings on Android. Import and persistence across restart remain unverified.
 
 ## Last confirmed APK
-[0.8.2 debug ZIP](https://github.com/Payalo64/Starlink-Toolbox/actions/runs/49591527369/artifacts/16902989641) (artifact expires 2026-12-29). ZIP SHA-256: `44c6583abb8a3260a0489b8672b0649fcd71083c248beb387053864419242119`. Includes APK checksum and build information. Debug signing only.
+0.20.1 from commit 4a494a1, Android run 49604629141 (64 Flutter tests, permission gate passed), all four workflows green. Artifacts expire 2026-12-29.
+- [Debug APK ZIP](https://github.com/Payalo64/Starlink-Toolbox/actions/runs/49604629141/artifacts/16911752266): universal, debug signing.
+- [Optimized APK ZIP](https://github.com/Payalo64/Starlink-Toolbox/actions/runs/49604629141/artifacts/16911521788): arm64-v8a 19 MB, armeabi-v7a 17 MB, x86_64 20 MB; release mode with test signing, not production signed.
+
+Each ZIP contains SHA256SUMS.txt and BUILD-INFO.txt. ZIP SHA-256: debug `56064899228e6076fcf90faf1d2a2f9dedbfcfcbe5fed4389d7f5fabc48e93e6`, optimized `680ef32c379df52c7b196fa5ae36d11b4c57061016c462c564b72d96c8500ace`.
 
 
 Alpha 0.8.1 adds an adaptive offline overview, quick navigation and clearer empty states. It does not display synthetic device telemetry as real data.
