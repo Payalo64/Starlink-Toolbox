@@ -72,4 +72,25 @@ void main(){
     expect(tester.takeException(),isNull);
     expect(find.text('Імпорт JSON').hitTestable(),findsOneWidget);
   });
+  testWidgets('synthetic report is labelled and cannot enter history',(tester) async {
+    await tester.pumpWidget(const Toolbox());
+    await tester.pumpAndSettle();
+    final dynamic state = tester.state(find.byType(Toolbox));
+    await tester.runAsync(() async {
+      await state.analyze(() async => '{"example":[]}', demo:true);
+    });
+    await tester.pumpAndSettle();
+    expect(find.text('Синтетичний звіт — не дані обладнання.'),findsOneWidget);
+    await tester.tap(find.text('Порівняння'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Зафіксувати базу'));
+    await tester.pumpAndSettle();
+    expect(find.text('Порівняння містить синтетичні дані.'),findsOneWidget);
+    await tester.tap(find.text('Історія'));
+    await tester.pumpAndSettle();
+    expect(find.text('Синтетичні звіти не зберігаються в історії.'),findsOneWidget);
+    final button=tester.widget<FilledButton>(find.widgetWithText(FilledButton,'Зберегти звіт'));
+    expect(button.onPressed,isNull);
+  });
+
 }
