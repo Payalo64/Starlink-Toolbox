@@ -67,3 +67,6 @@ Bilingual in-app guide, [Ukrainian user manual](flutter/USER-GUIDE-UA.md), synth
 - Web: printing keeps the report until the browser reports `afterprint` (mobile browsers may return from `print()` early); clearing history needs confirmation and is disabled when history is empty.
 - Flutter: no permanently disabled retry button when the database failed to open; Copy CSV matches the CSV file.
 
+
+## Offline reference modules (0.20.1 development)
+The Flutter app includes a searchable model-family catalog and manual lookup of three publicly documented status labels (Booting, Searching, Disconnected), in Ukrainian and English. Each status entry cites the manufacturer's help page. This is a reference only, not a live device status reader, hardware identification service or diagnostic engine. The catalog is not a complete revision database. CI and device testing of the latest additions are pending.
