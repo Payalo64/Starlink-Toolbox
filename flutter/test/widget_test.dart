@@ -19,12 +19,18 @@ void main(){
   });
   testWidgets('dashboard shows truthful empty state and history count',(tester) async {
     await tester.pumpWidget(const Toolbox());await tester.pumpAndSettle();
+    expect(find.text('Дані обладнання'),findsOneWidget);
+    expect(find.text('Офлайн-режим'),findsNothing);
+    final clear = tester.widget<TextButton>(find.widgetWithText(TextButton,'Очистити'));
+    expect(clear.onPressed,isNull);
+    await tester.tap(find.text('Звіти'));await tester.pumpAndSettle();
+    final advanced=find.text('Додатково: структура JSON');
+    await tester.ensureVisible(advanced);await tester.pumpAndSettle();
+    await tester.tap(advanced.hitTestable());await tester.pumpAndSettle();
     expect(find.text('Офлайн-режим'),findsOneWidget);
     expect(find.text('Не імпортовано'),findsOneWidget);
     expect(find.text('0/30'),findsOneWidget);
     expect(find.text('Без гарантії збереження'),findsOneWidget);
-    final clear = tester.widget<TextButton>(find.widgetWithText(TextButton,'Очистити'));
-    expect(clear.onPressed,isNull);
   });
   testWidgets('dashboard restores counts and opens history shortcut',(tester) async {
     SharedPreferences.setMockInitialValues({
@@ -32,7 +38,7 @@ void main(){
     });
     final prefs=await SharedPreferences.getInstance();
     await tester.pumpWidget(Toolbox(prefs:prefs));await tester.pumpAndSettle();
-    expect(find.text('1/30'),findsOneWidget);
+    expect(find.text('1/30'),findsNothing);
     final shortcut=find.text('Переглянути історію');
     await tester.ensureVisible(shortcut);
     await tester.pumpAndSettle();
@@ -62,6 +68,15 @@ void main(){
     expect(find.text('Незалежний прототип. Не афілійований зі SpaceX.'),findsOneWidget);
     await tester.tap(find.text('Закрити'));await tester.pumpAndSettle();
     expect(find.byType(AlertDialog),findsNothing);
+  });
+  testWidgets('maintenance report opens and disables exports when empty',(tester) async {
+    await tester.pumpWidget(const Toolbox());await tester.pumpAndSettle();
+    final shortcut=find.text('Технічний звіт');
+    await tester.ensureVisible(shortcut);await tester.pumpAndSettle();
+    await tester.tap(shortcut.hitTestable());await tester.pumpAndSettle();
+    final button=tester.widget<OutlinedButton>(find.widgetWithText(OutlinedButton,'Технічний TXT'));
+    expect(button.onPressed,isNull);
+    expect(find.text('Імпортуй підтримуваний діагностичний файл на вкладці «Огляд».'),findsOneWidget);
   });
   testWidgets('compact dashboard on narrow screen',(tester) async {
     tester.view.physicalSize=const Size(360,780);
