@@ -9,6 +9,7 @@ import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'analyzer.dart';
 import 'debugdata_viewer.dart';
+import 'device_maintenance_report.dart';
 import 'app_version.dart';
 import 'explanation.dart';
 import 'history.dart';
@@ -59,7 +60,7 @@ class _ToolboxState extends State<Toolbox> {
   bool get storageFailed => persistence.historyFailed || widget.databaseFailed;
   int tab = 0;
   Map<String,dynamic>? report, baseline;
-  Map<String,dynamic>? importedDevices;
+  Map<String,dynamic>? importedDevices, baselineDevices;
   final history = <Map<String,int>>[];
   String? notice;
   Future<void> writes = Future<void>.value();
@@ -233,7 +234,7 @@ class _ToolboxState extends State<Toolbox> {
   };
   Widget deviceDetails() {
     final devices=importedDevices;
-    if(devices is! Map) {
+    if(devices==null) {
       return panel(t('Дані обладнання','Device details'),[
         Text(report==null?t('Імпортуй DebugData з офіційного застосунку Starlink.','Import DebugData from the official Starlink app.'):
           t('У файлі немає підтримуваних полів термінала або роутера.','No supported dish or router fields found in the file.')),
@@ -256,7 +257,7 @@ class _ToolboxState extends State<Toolbox> {
             ListTile(dense:true,
               leading:Icon(e.value==true?Icons.warning_amber:Icons.info_outline),
               title:Text(maintenanceLabel(e.key.toString())),
-              subtitle:Text(e.value==true?t('Зафіксовано у звіті','Reported in file'):t('Не зафіксовано у звіті','Not reported in file'))),
+              subtitle:Text(e.value==true?DeviceMaintenanceReport.explanation(e.key.toString(),uk:uk):t('Не зафіксовано у звіті','Not reported in file'))),
         ]),
     ]);
   }
@@ -270,12 +271,18 @@ class _ToolboxState extends State<Toolbox> {
           (await Clipboard.getData(Clipboard.kTextPlain))?.text),
           icon:const Icon(Icons.content_paste),label:Text(t('Вставити JSON','Paste JSON'))),
         OutlinedButton(onPressed:busy?null:()=>analyze(() async=>'{"example":{"a":1,"b":[],"c":null}}'),child:Text(t('Синтетичне демо','Synthetic demo'))),
-        TextButton(onPressed:busy||(report==null&&baseline==null&&notice==null)?null:()=>setState((){report=null;baseline=null;importedDevices=null;notice=null;}),child:Text(t('Очистити','Clear')))
+        TextButton(onPressed:busy||(report==null&&baseline==null&&notice==null)?null:()=>setState((){report=null;baseline=null;importedDevices=null;baselineDevices=null;notice=null;}),child:Text(t('Очистити','Clear')))
       ]),
       if(busy) const LinearProgressIndicator(),
       if(notice!=null) Text(message(notice!)),
     ]),
     deviceDetails(),
+    if(importedDevices!=null) panel(t('Технічний звіт','Maintenance report'),[
+      Text(t('Звіт містить імпортовані версії та повідомлення. Перед поширенням перевір його вміст.','The report contains imported versions and alerts. Review before sharing.')),
+      SelectableText(DeviceMaintenanceReport.text(importedDevices!,uk:uk)),
+      copyButton(t('Копіювати технічний звіт','Copy maintenance report'),DeviceMaintenanceReport.text(importedDevices!,uk:uk)),
+      saveFileButton('txt',DeviceMaintenanceReport.text(importedDevices!,uk:uk)),
+    ]),
     dashboardStatus(),
     if(report==null) panel(t('Перші кроки','Getting started'),[
       Text(t('1. Імпортуй JSON або відкрий синтетичне демо.',
@@ -298,10 +305,15 @@ class _ToolboxState extends State<Toolbox> {
     assistantHelp(),
     quickAccess(),
   ]);
-  Widget comparison()=>panel(t('Порівняння структури','Structure comparison'),[
+  Widget comparison()=>panel(t('Порівняння звітів','Compare reports'),[
     Text(t('Зафіксуйте базу, потім імпортуйте інший файл.','Set the baseline, then import another file.')),
-    FilledButton(onPressed:report==null||busy?null:()=>setState(()=>baseline=report),child:Text(t('Зафіксувати базу','Set baseline'))),
-    OutlinedButton(onPressed:baseline==null?null:()=>setState(()=>baseline=null),child:Text(t('Скинути базу','Reset baseline'))),
+    FilledButton(onPressed:report==null||busy?null:()=>setState((){baseline=report;baselineDevices=importedDevices;}),child:Text(t('Зафіксувати базу','Set baseline'))),
+    OutlinedButton(onPressed:baseline==null?null:()=>setState((){baseline=null;baselineDevices=null;}),child:Text(t('Скинути базу','Reset baseline'))),
+    if(baselineDevices!=null&&importedDevices!=null)...[
+      const Divider(),
+      Text(t('Версії обладнання у двох файлах','Equipment versions in two files'),style:const TextStyle(fontWeight:FontWeight.bold)),
+      SelectableText(DeviceMaintenanceReport.comparison(baselineDevices!,importedDevices!,uk:uk)),
+    ],
     if(baseline!=null&&report!=null)...[
       const Divider(),
       SelectableText(LocalAssistant.comparison(baseline!,report!,uk:uk)),
