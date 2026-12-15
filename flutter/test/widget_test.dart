@@ -93,4 +93,28 @@ void main(){
     expect(button.onPressed,isNull);
   });
 
+  testWidgets('comparison shows measured before and after values',(tester) async {
+    await tester.pumpWidget(const Toolbox());
+    await tester.pumpAndSettle();
+    final dynamic state=tester.state(find.byType(Toolbox));
+    await tester.runAsync(() async {
+      await state.analyze(() async => '{}',demo:true);
+    });
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Порівняння'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Зафіксувати базу'));
+    await tester.pumpAndSettle();
+    await tester.runAsync(() async {
+      await state.analyze(() async => '[1,2]',demo:true);
+    });
+    await tester.pumpAndSettle();
+    expect(find.text('Тип кореня: Об’єкт → Масив'),findsOneWidget);
+    final nodes=find.widgetWithText(ListTile,'Вузли');
+    expect(nodes,findsOneWidget);
+    expect(find.descendant(of:nodes,matching:find.text('1 → 3')),findsOneWidget);
+    expect(find.descendant(of:nodes,matching:find.text('+2')),findsOneWidget);
+    expect(tester.takeException(),isNull);
+  });
+
 }
