@@ -220,6 +220,37 @@ class _ToolboxState extends State<Toolbox> {
       SelectableText(LocalAssistant.summary(report!,uk:uk)),
     ],
   ]);
+  Widget structuralQuality(Map<String,dynamic> data) {
+    final quality = data['quality'] as Map;
+    final levels = data['levels'] as List;
+    final peak = levels.fold<int>(1,(max,n)=>(n as int)>max?n:max);
+    return panel(t('Якість структури','Structure quality'),[
+      Text(t('Лише властивості JSON, не діагноз обладнання.',
+        'JSON properties only, not an equipment diagnosis.')),
+      for(final entry in quality.entries) ListTile(dense:true,
+        title:Text(switch(entry.key){
+          'emptyObjects'=>t('Порожні об’єкти','Empty objects'),
+          'emptyArrays'=>t('Порожні масиви','Empty arrays'),
+          'emptyStrings'=>t('Порожні рядки','Empty strings'),
+          'nonFiniteNumbers'=>t('Нескінченні числа','Non-finite numbers'),
+          _=>entry.key.toString(),
+        }),trailing:Text(entry.value.toString())),
+      const Divider(),
+      Text(t('Розподіл вузлів за глибиною','Nodes by depth'),
+        style:const TextStyle(fontWeight:FontWeight.bold)),
+      for(var i=0;i<levels.length;i++) Padding(
+        padding:const EdgeInsets.symmetric(vertical:4),
+        child:Row(children:[
+          SizedBox(width:32,child:Text(i.toString())),
+          Expanded(child:LinearProgressIndicator(
+            value:(levels[i] as int)/peak,
+            semanticsLabel:t('Рівень','Level')+' '+i.toString(),
+            semanticsValue:levels[i].toString())),
+          const SizedBox(width:8),
+          SizedBox(width:56,child:Text(levels[i].toString(),textAlign:TextAlign.end)),
+        ])),
+    ]);
+  }
   Widget overview() => Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[
     dashboardStatus(),
     panel(t('Локальний аналіз JSON','Local JSON analysis'),[
@@ -247,6 +278,7 @@ class _ToolboxState extends State<Toolbox> {
       ])]),
       for(final e in (report!['counts'] as Map).entries) ListTile(dense:true,title:Text(switch(e.key){'object'=>t('Об’єкти','Objects'),'array'=>t('Масиви','Arrays'),'string'=>t('Рядки','Strings'),'number'=>t('Числа','Numbers'),'boolean'=>t('Логічні значення','Booleans'),'null'=>t('Null-значення','Null values'),_=>e.key.toString()}),trailing:Text(e.value.toString()))
     ]),
+    if(report!=null) structuralQuality(report!),
     if(report!=null) panel(t('Локальний помічник','Local assistant'),[
       SelectableText(Explanation.text(report!,uk:uk)),
       copyButton(t('Копіювати TXT','Copy TXT'),Explanation.text(report!,uk:uk))
