@@ -19,11 +19,15 @@ void main(){
   });
   testWidgets('dashboard shows truthful empty state and history count',(tester) async {
     await tester.pumpWidget(const Toolbox());await tester.pumpAndSettle();
-    expect(find.text('Дані обладнання'),findsOneWidget);
+    expect(find.text('Інженерний центр'),findsOneWidget);
+    expect(find.text('Імпорт JSON'),findsNothing);
+    await tester.tap(find.text('Інструменти'));await tester.pumpAndSettle();
     expect(find.text('Офлайн-режим'),findsNothing);
     final clear = tester.widget<TextButton>(find.widgetWithText(TextButton,'Очистити'));
     expect(clear.onPressed,isNull);
-    await tester.tap(find.text('Звіти'));await tester.pumpAndSettle();
+    final reports=find.text('Технічний звіт');
+    await tester.ensureVisible(reports);await tester.pumpAndSettle();
+    await tester.tap(reports.hitTestable());await tester.pumpAndSettle();
     final advanced=find.text('Додатково: структура JSON');
     await tester.ensureVisible(advanced);await tester.pumpAndSettle();
     await tester.tap(advanced.hitTestable());await tester.pumpAndSettle();
@@ -53,7 +57,10 @@ void main(){
     });
     final prefs=await SharedPreferences.getInstance();
     await tester.pumpWidget(Toolbox(prefs:prefs));await tester.pumpAndSettle();
-    await tester.tap(find.text('Історія'));await tester.pumpAndSettle();
+    await tester.tap(find.text('Інструменти'));await tester.pumpAndSettle();
+    final shortcut=find.text('Переглянути історію');
+    await tester.ensureVisible(shortcut);await tester.pumpAndSettle();
+    await tester.tap(shortcut.hitTestable());await tester.pumpAndSettle();
     await tester.tap(find.text('Видалити історію'));await tester.pumpAndSettle();
     expect(find.text('Очистити історію?'),findsOneWidget);
     await tester.tap(find.text('Скасувати'));await tester.pumpAndSettle();
@@ -78,6 +85,15 @@ void main(){
     expect(button.onPressed,isNull);
     expect(find.text('Імпортуй підтримуваний діагностичний файл на вкладці «Огляд».'),findsOneWidget);
   });
+  testWidgets('reference works without a file',(tester) async {
+    await tester.pumpWidget(const Toolbox());await tester.pumpAndSettle();
+    await tester.tap(find.text('Довідник'));await tester.pumpAndSettle();
+    expect(find.text('Довідник повідомлень'),findsOneWidget);
+    await tester.enterText(find.byType(TextField),'thermalShutdown');
+    await tester.pumpAndSettle();
+    expect(find.text('Теплове вимкнення'),findsOneWidget);
+    expect(find.text('Заклинювання механізму'),findsNothing);
+  });
   testWidgets('compact dashboard on narrow screen',(tester) async {
     tester.view.physicalSize=const Size(360,780);
     tester.view.devicePixelRatio=1;
@@ -85,6 +101,8 @@ void main(){
     addTearDown(tester.view.resetDevicePixelRatio);
     await tester.pumpWidget(const Toolbox());await tester.pumpAndSettle();
     expect(tester.takeException(),isNull);
-    expect(find.text('Імпорт JSON').hitTestable(),findsOneWidget);
+    expect(find.text('Термінал').hitTestable(),findsOneWidget);
+    await tester.tap(find.text('Пристрої'));await tester.pumpAndSettle();
+    expect(find.text('Термінал Starlink'),findsOneWidget);
   });
 }
