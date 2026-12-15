@@ -83,7 +83,7 @@ void main(){
     await tester.tap(shortcut.hitTestable());await tester.pumpAndSettle();
     final button=tester.widget<OutlinedButton>(find.widgetWithText(OutlinedButton,'Технічний TXT'));
     expect(button.onPressed,isNull);
-    expect(find.text('Імпортуй підтримуваний діагностичний файл на вкладці «Огляд».'),findsOneWidget);
+    expect(find.text('Імпортуй підтримуваний діагностичний файл на вкладці «Інструменти».'),findsOneWidget);
   });
   testWidgets('reference works without a file',(tester) async {
     await tester.pumpWidget(const Toolbox());await tester.pumpAndSettle();
@@ -93,6 +93,17 @@ void main(){
     await tester.pumpAndSettle();
     expect(find.text('Теплове вимкнення'),findsOneWidget);
     expect(find.text('Заклинювання механізму'),findsNothing);
+  });
+  testWidgets('models can be searched and expanded without import',(tester) async {
+    await tester.pumpWidget(const Toolbox());await tester.pumpAndSettle();
+    await tester.tap(find.text('Довідник'));await tester.pumpAndSettle();
+    await tester.tap(find.text('Моделі'));await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextField),'Standard Circular');
+    await tester.pumpAndSettle();
+    expect(find.text('Standard Circular'),findsOneWidget);
+    expect(find.text('Enterprise'),findsNothing);
+    await tester.tap(find.text('Standard Circular'));await tester.pumpAndSettle();
+    expect(find.text('Моторизований механізм'),findsOneWidget);
   });
   testWidgets('compact dashboard on narrow screen',(tester) async {
     tester.view.physicalSize=const Size(360,780);
