@@ -10,6 +10,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'analyzer.dart';
 import 'debugdata_viewer.dart';
 import 'device_maintenance_report.dart';
+import 'revision_catalog.dart';
 import 'app_version.dart';
 import 'explanation.dart';
 import 'history.dart';
@@ -62,6 +63,8 @@ class _ToolboxState extends State<Toolbox> {
   Map<String,dynamic>? report, baseline;
   Map<String,dynamic>? importedDevices, baselineDevices;
   final history = <Map<String,int>>[];
+  final revisions=RevisionCatalog();
+  String? catalogNotice;
   String? notice;
   Future<void> writes = Future<void>.value();
   @override void initState() {
@@ -111,7 +114,7 @@ class _ToolboxState extends State<Toolbox> {
   }
   Future<void> analyze(Future<String?> Function() load) async {
     if (busy) return;
-    setState(() { busy = true; notice = null; });
+    setState(() { busy = true; notice = null; catalogNotice=null; });
     try {
       final source = await load();
       if (source == null) return;
@@ -261,6 +264,24 @@ class _ToolboxState extends State<Toolbox> {
         ]),
     ]);
   }
+  Widget revisionCatalog()=>panel(t('Довідник ревізій','Revision reference'),[
+    Text(t('Унікальні назви ревізій лише на час сеансу. Це не облік окремих пристроїв.','Distinct revision labels for this session only. This is not an inventory of individual devices.')),
+    OutlinedButton.icon(icon:const Icon(Icons.bookmark_add_outlined),
+      onPressed:busy||importedDevices==null?null:()=>setState((){
+        final count=revisions.add(importedDevices!);
+        catalogNotice=count==0?'none':'added';
+      }),label:Text(t('Додати ревізії зі звіту','Add revisions from report'))),
+    if(catalogNotice!=null) Text(catalogNotice=='added'?t('Довідник оновлено.','Reference updated.'):t('Немає нових ревізій або досягнуто ліміт.','No new revisions or limit reached.')),
+    if(revisions.entries.isEmpty) Text(t('Довідник порожній.','Reference is empty.')),
+    for(final entry in revisions.entries) ListTile(dense:true,
+      leading:Icon(entry.$1=='dish'?Icons.satellite_alt:Icons.router),
+      title:SelectableText(entry.$2),
+      subtitle:Text(entry.$1=='dish'?t('Термінал','Dish'):t('Роутер','Router')),
+      trailing:IconButton(icon:const Icon(Icons.delete_outline),tooltip:t('Прибрати ревізію','Remove revision'),
+        onPressed:()=>setState((){revisions.remove(entry);catalogNotice=null;}))),
+    TextButton(onPressed:revisions.entries.isEmpty?null:()=>setState((){revisions.clear();catalogNotice=null;}),
+      child:Text(t('Очистити довідник','Clear reference'))),
+  ]);
   Widget overview() => Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[
     panel(t('Імпорт Starlink DebugData','Import Starlink DebugData'),[
       Text(t('Локальний перегляд полів діагностичного файлу.','Local view of diagnostic file fields.')),
@@ -270,8 +291,8 @@ class _ToolboxState extends State<Toolbox> {
         OutlinedButton.icon(onPressed:busy?null:()=>analyze(() async=>
           (await Clipboard.getData(Clipboard.kTextPlain))?.text),
           icon:const Icon(Icons.content_paste),label:Text(t('Вставити JSON','Paste JSON'))),
-        OutlinedButton(onPressed:busy?null:()=>analyze(() async=>'{"example":{"a":1,"b":[],"c":null}}'),child:Text(t('Синтетичне демо','Synthetic demo'))),
-        TextButton(onPressed:busy||(report==null&&baseline==null&&notice==null)?null:()=>setState((){report=null;baseline=null;importedDevices=null;baselineDevices=null;notice=null;}),child:Text(t('Очистити','Clear')))
+        OutlinedButton(onPressed:busy?null:()=>analyze(() async=>'{"dish":{"deviceInfo":{"hardwareVersion":"fixture_dish","softwareVersion":"fixture.v1"},"alerts":{"thermalShutdown":true}},"router":{"deviceInfo":{"hardwareVersion":"fixture_router"}}}'),child:Text(t('Синтетичне демо','Synthetic demo'))),
+        TextButton(onPressed:busy||(report==null&&baseline==null&&notice==null)?null:()=>setState((){report=null;baseline=null;importedDevices=null;baselineDevices=null;notice=null;catalogNotice=null;}),child:Text(t('Очистити','Clear')))
       ]),
       if(busy) const LinearProgressIndicator(),
       if(notice!=null) Text(message(notice!)),
@@ -353,7 +374,9 @@ class _ToolboxState extends State<Toolbox> {
         }
         if(ctx.mounted&&message!=null) ScaffoldMessenger.of(ctx).showSnackBar(SnackBar(content:Text(message)));
       }));
-  Widget reports()=>panel(t('Структурний звіт','Structure report'),[
+  Widget reports()=>Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[
+    revisionCatalog(),
+    panel(t('Структурний звіт','Structure report'),[
     Text(t('Лише агреговані лічильники; вони також можуть бути чутливими.','Aggregate counts only; these may still be sensitive.')),
     copyButton(t('Копіювати JSON','Copy JSON'),report==null?null:pretty(report)),
     Text(t('Файловий експорт містить лише три лічильники. Обери локальну папку; хмарний провайдер може синхронізувати файл.','File export contains only three counters. Choose a local folder; a cloud provider may sync the file.')),
@@ -364,7 +387,7 @@ class _ToolboxState extends State<Toolbox> {
     ]),
     if(!Platform.isAndroid) Text(t('PDF поки доступний лише на Android.','PDF is currently Android-only.')),
     if(report!=null) SelectableText(pretty(report))
-  ]);
+  ])]);
   Widget historyPanel()=>panel(t('Історія','History'),[
     Text(t('До 30 записів, лише три лічильники. Ручне збереження.','Up to 30 entries, three counts only. Manual save.')),
     if(widget.database!=null) const Text('SQLite'),
