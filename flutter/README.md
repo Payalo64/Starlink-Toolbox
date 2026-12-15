@@ -38,3 +38,6 @@ Rule-based local assistant with selectable help topics, aggregate summaries and 
 
 ## Alpha 0.12.0
 Windows x64 bootstrap and CI, per-user SQLite in LOCALAPPDATA/PayalnikTech/StarlinkToolbox, native desktop save dialog for JSON/TXT/CSV. Android PDF export unchanged. From PowerShell with Flutter and Visual Studio desktop C++ tools: `./flutter/bootstrap-windows.ps1 -Destination C:/temp/toolbox-win`, then `flutter build windows --release` in the generated project. Keep the entire output directory. CI and desktop launch pending.
+
+## Alpha 0.13.0
+Windows MSI generator with four Python fixture tests, embedded cabinet, stable component identities, major-upgrade metadata and shortcuts. Windows CI builds and attempts clean install/uninstall before publishing MSI. MSI is unsigned and per-machine. User data is not deleted by uninstall. Upgrade and launch validation pending.
