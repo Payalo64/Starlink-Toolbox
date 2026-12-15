@@ -462,6 +462,35 @@ class _ToolboxState extends State<Toolbox> {
         })),
     ],
   ]);
+  String referenceQuery = '';
+  Widget equipmentReference() {
+    final entries = <(String,String,String)>[
+      ('Standard', 'Стандартний комплект', 'Standard kit'),
+      ('Standard Actuated', 'Стандартний комплект з механізмом позиціювання', 'Standard kit with actuated mount'),
+      ('Mini', 'Компактний комплект', 'Compact kit'),
+      ('Performance', 'Окрема серія комплектів Performance', 'Performance kit family'),
+    ];
+    final query=referenceQuery.trim().toLowerCase();
+    final results=entries.where((e)=>query.isEmpty ||
+      [e.$1,e.$2,e.$3].any((s)=>s.toLowerCase().contains(query))).toList();
+    return panel(t('Довідник обладнання','Equipment reference'),[
+      Text(t('Каталог сімейств. Не визначає модель, ревізію або активацію автоматично.',
+        'Family catalog. Does not automatically identify model, revision or activation.')),
+      const SizedBox(height:8),
+      TextField(key:const ValueKey('equipment-reference-search'),
+        decoration:InputDecoration(prefixIcon:const Icon(Icons.search),
+          labelText:t('Пошук моделі','Find a model')),
+        onChanged:(v)=>setState(()=>referenceQuery=v)),
+      if(results.isEmpty) Text(t('Збігів немає','No matches')),
+      for(final entry in results) ListTile(contentPadding:EdgeInsets.zero,
+        leading:const Icon(Icons.devices_outlined),title:Text(entry.$1),
+        subtitle:Text(t(entry.$2,entry.$3))),
+      const Divider(),
+      Text(t('Джерело: офіційний довідник Starlink «What Starlink Kit do I have?»',
+        'Source: official Starlink Help Center, “What Starlink Kit do I have?”')),
+      const SelectableText('https://starlink.com/us/support/article/61d2f65f-85b8-a5b2-9bad-b3c2f27379d6'),
+    ]);
+  }
   Widget settings()=>panel(t('Налаштування','Settings'),[
     SwitchListTile(title:Text(t('Українська мова','Ukrainian language')),value:uk,onChanged:(v)=>changePreferences(language:v)),
     SwitchListTile(title:Text(t('Темна тема','Dark theme')),value:dark,onChanged:(v)=>changePreferences(theme:v)),
@@ -526,12 +555,13 @@ class _ToolboxState extends State<Toolbox> {
     body:SafeArea(child:Center(child:ConstrainedBox(constraints:const BoxConstraints(maxWidth:900),child:ListView(
       key:ValueKey<int>(tab),
       padding:const EdgeInsets.all(8),children:[const Text('$appVersion ALPHA • ПАЯЛЬНИК TECH',style:TextStyle(fontSize:12)),const SizedBox(height:4),
-      switch(tab){0=>overview(),1=>comparison(),2=>reports(),3=>historyPanel(),_=>settings()}])))),
+      switch(tab){0=>overview(),1=>comparison(),2=>reports(),3=>historyPanel(),4=>settings(),_=>equipmentReference()}])))),
     bottomNavigationBar:NavigationBar(height:64,selectedIndex:tab,onDestinationSelected:(i)=>setState(()=>tab=i),destinations:[
       NavigationDestination(icon:const Icon(Icons.dashboard_outlined),label:t('Огляд','Overview')),
       NavigationDestination(icon:const Icon(Icons.compare_arrows),label:t('Порівняння','Compare')),
       NavigationDestination(icon:const Icon(Icons.description_outlined),label:t('Звіти','Reports')),
       NavigationDestination(icon:const Icon(Icons.history),label:t('Історія','History')),
-      NavigationDestination(icon:const Icon(Icons.settings_outlined),label:t('Опції','Settings'))
+      NavigationDestination(icon:const Icon(Icons.settings_outlined),label:t('Опції','Settings')),
+      NavigationDestination(icon:const Icon(Icons.devices_outlined),label:t('Моделі','Models'))
     ])));
 }
