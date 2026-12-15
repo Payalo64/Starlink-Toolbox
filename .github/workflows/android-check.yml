@@ -32,7 +32,7 @@ jobs:
         run: flutter build apk --debug
       - uses: actions/upload-artifact@v4
         with:
-          name: starlink-toolbox-0.7.2-alpha-debug
+          name: starlink-toolbox-0.7.3-alpha-debug
           path: ${{ runner.temp }}/toolbox/build/app/outputs/flutter-apk/app-debug.apk
           if-no-files-found: error
           retention-days: 14
