@@ -288,6 +288,31 @@ class _ToolboxState extends State<Toolbox> {
     assistantHelp(),
     quickAccess(),
   ]);
+  Widget comparisonMetrics(Map<String,dynamic> a, Map<String,dynamic> b) {
+    final rows = <(String,int,int)>[
+      for(final key in ['nodes','keys','depth'])
+        (switch(key){'nodes'=>t('Вузли','Nodes'),'keys'=>t('Ключі','Keys'),
+          _=>t('Глибина','Depth')},a[key] as int,b[key] as int),
+      for(final key in ['object','array','string','number','boolean','null'])
+        (switch(key){'object'=>t('Об’єкти','Objects'),'array'=>t('Масиви','Arrays'),
+          'string'=>t('Рядки','Strings'),'number'=>t('Числа','Numbers'),
+          'boolean'=>t('Логічні значення','Booleans'),_=>t('Null-значення','Null values')},
+          (a['counts'] as Map)[key] as int,(b['counts'] as Map)[key] as int),
+    ];
+    String rootLabel(Object? v)=>v=='object'?t('Об’єкт','Object'):t('Масив','Array');
+    return Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[
+      Text(t('База → Поточний звіт','Baseline → Current report'),
+        style:const TextStyle(fontWeight:FontWeight.bold)),
+      Text(t('Тип кореня: ','Root type: ')+rootLabel(a['rootType'])+' → '+rootLabel(b['rootType'])),
+      for(final (label,before,after) in rows)
+        ListTile(dense:true,contentPadding:EdgeInsets.zero,
+          title:Text(label),
+          subtitle:Text('$before → $after'),
+          trailing:Text(after>before?'+${after-before}':'${after-before}')),
+      Text(t('Нульова різниця не доводить ідентичність вмісту.',
+        'Zero difference does not establish identical content.')),
+    ]);
+  }
   Widget comparison()=>panel(t('Порівняння структури','Structure comparison'),[
     Text(t('Зафіксуйте базу, потім імпортуйте інший файл.','Set the baseline, then import another file.')),
     FilledButton(onPressed:report==null||busy?null:()=>setState((){baseline=report;baselineIsDemo=reportIsDemo;}),child:Text(t('Зафіксувати базу','Set baseline'))),
@@ -297,7 +322,9 @@ class _ToolboxState extends State<Toolbox> {
       if(baselineIsDemo || reportIsDemo) Text(t('Порівняння містить синтетичні дані.','Comparison includes synthetic data.')),
       SelectableText(LocalAssistant.comparison(baseline!,report!,uk:uk)),
       copyButton(t('Копіювати пояснення','Copy explanation'),LocalAssistant.comparison(baseline!,report!,uk:uk)),
-      SelectableText(pretty(Analyzer.compare(baseline!,report!))),
+      comparisonMetrics(baseline!,report!),
+      ExpansionTile(title:Text(t('Технічні подробиці JSON','Technical JSON details')),
+        children:[SelectableText(pretty(Analyzer.compare(baseline!,report!)))]),
     ]
   ]);
   bool exporting = false;
@@ -334,6 +361,7 @@ class _ToolboxState extends State<Toolbox> {
       }));
   Widget reports()=>panel(t('Структурний звіт','Structure report'),[
     Text(t('Лише агреговані лічильники; вони також можуть бути чутливими.','Aggregate counts only; these may still be sensitive.')),
+    if(report!=null && reportIsDemo) Text(t('Синтетичний звіт — не дані обладнання.','Synthetic report — not equipment data.')),
     copyButton(t('Копіювати JSON','Copy JSON'),report==null?null:pretty(report)),
     Text(t('Файловий експорт містить лише три лічильники. Обери локальну папку; хмарний провайдер може синхронізувати файл.','File export contains only three counters. Choose a local folder; a cloud provider may sync the file.')),
     Wrap(spacing:8,runSpacing:8,children:[
