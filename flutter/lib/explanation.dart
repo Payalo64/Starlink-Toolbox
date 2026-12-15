@@ -4,7 +4,7 @@ class Explanation {
     String t(String u, String e) => uk ? u : e;
     final q = r['quality'] as Map;
     final lines = <String>[
-      'STARLINK TOOLBOX — 0.13.0 Alpha',
+      'STARLINK TOOLBOX — 0.14.0 Alpha',
       t('Структурний звіт JSON', 'JSON structure report'), '',
       t('Вузли', 'Nodes') + ': ' + r['nodes'].toString(),
       t('Ключі', 'Keys') + ': ' + r['keys'].toString(),

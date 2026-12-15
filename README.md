@@ -3,7 +3,7 @@
 Independent offline JSON structure analysis prototype; not affiliated with SpaceX.
 
 - Web 0.7: open [web/index.html](web/index.html) locally, no external connections.
-- Android 0.13.0 alpha (CI pending): adapted Flutter source, five tabs, UA/EN, local preferences and manually saved summary history, structural JSON comparison and clipboard reports.
+- Android 0.14.0 alpha (CI pending): adapted Flutter source, five tabs, UA/EN, local preferences and manually saved summary history, structural JSON comparison and clipboard reports.
 - [Android build instructions](flutter/README.md)
 - [GitHub Actions](../../actions): automated checks and debug APK artifact if the Android workflow succeeds.
 
@@ -33,3 +33,6 @@ Windows x64 Flutter build with local SQLite FFI, system file dialogs and JSON/TX
 
 ## Windows MSI 0.13.0 alpha
 Adds unsigned WiX 4.0.6 per-machine x64 installer, Start Menu and desktop shortcuts, stable component IDs, major-upgrade metadata, and CI clean install/uninstall checks. Administrator permission required. User data in LOCALAPPDATA is left intact. Upgrade testing and Windows launch pending. Portable ZIP remains separate.
+
+## Alpha 0.14.0 audit pass 1
+Independent error tracking for report and preference writes, queued history status and explicit retry of the current snapshot. Four regression tests. This is a targeted audit of persistence, not a complete security or release certification. Windows and Android CI pending.

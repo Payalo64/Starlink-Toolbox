@@ -14,6 +14,7 @@ import 'report_database.dart';
 import 'platform_storage.dart';
 import 'report_export.dart';
 import 'local_assistant.dart';
+import 'persistence_status.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -49,7 +50,9 @@ class Toolbox extends StatefulWidget {
   @override State<Toolbox> createState() => _ToolboxState();
 }
 class _ToolboxState extends State<Toolbox> {
-  bool uk = true, dark = true, busy = false, storageFailed = false;
+  bool uk = true, dark = true, busy = false;
+  final persistence = PersistenceStatus();
+  bool get storageFailed => persistence.historyFailed || widget.databaseFailed;
   int tab = 0;
   Map<String,dynamic>? report, baseline;
   final history = <Map<String,int>>[];
@@ -57,12 +60,12 @@ class _ToolboxState extends State<Toolbox> {
   Future<void> writes = Future<void>.value();
   @override void initState() {
     super.initState();
-    storageFailed = widget.databaseFailed;
+    persistence.historyFailed = widget.databaseFailed;
     try {
       uk = widget.prefs?.getBool('toolbox.uk') ?? true;
       dark = widget.prefs?.getBool('toolbox.dark') ?? true;
       history.addAll(widget.initialHistory ?? HistoryStore.restore(widget.prefs?.getString(HistoryStore.key)));
-    } catch (_) { storageFailed = true; }
+    } catch (_) { persistence.preferencesFailed = true; persistence.historyFailed = true; }
   }
   String t(String u, String e) => uk ? u : e;
   String pretty(Object? v) => const JsonEncoder.withIndent('  ').convert(v);
@@ -71,27 +74,29 @@ class _ToolboxState extends State<Toolbox> {
     final db = widget.database;
     final u = uk, d = dark;
     final snapshot = history.map(HistoryStore.summary).toList();
+    setState(()=>persistence.begin(rows:rows));
     writes = writes.then((_) async {
-      bool ok = true;
-      try {
-        if (preferences) {
-          if (p == null) { ok = false; }
+      bool? preferencesOk, rowsOk;
+      if (preferences) {
+        try {
+          if (p == null) { preferencesOk = false; }
           else {
             final a = await p.setBool('toolbox.uk', u);
             final b = await p.setBool('toolbox.dark', d);
-            ok = a && b;
+            preferencesOk = a && b;
           }
-        }
-        if (rows) {
-          if (db != null) { await db.replace(snapshot); }
+        } catch (_) { preferencesOk = false; }
+      }
+      if (rows) {
+        try {
+          if (db != null) { await db.replace(snapshot); rowsOk = true; }
           else if (!widget.databaseFailed && p != null && widget.initialHistory == null) {
-            // Legacy path for injected widget tests only.
-            ok = (snapshot.isEmpty ? await p.remove(HistoryStore.key)
-              : await p.setString(HistoryStore.key, HistoryStore.encode(snapshot))) && ok;
-          } else { ok = false; }
-        }
-      } catch (_) { ok = false; }
-      if (mounted) setState(() => storageFailed = !ok || widget.databaseFailed);
+            rowsOk = snapshot.isEmpty ? await p.remove(HistoryStore.key)
+              : await p.setString(HistoryStore.key, HistoryStore.encode(snapshot));
+          } else { rowsOk = false; }
+        } catch (_) { rowsOk = false; }
+      }
+      if (mounted) setState(()=>persistence.finish(preferencesOk:preferencesOk,rowsOk:rowsOk));
     });
   }
   void changePreferences({bool? language, bool? theme}) {
@@ -145,7 +150,7 @@ class _ToolboxState extends State<Toolbox> {
       ])));
   Widget dashboardStatus() => Builder(builder:(context){
     final colors = Theme.of(context).colorScheme;
-    final storageOk = (widget.database != null || widget.prefs != null) && !storageFailed;
+    final storageOk = (widget.database != null || widget.prefs != null) && !storageFailed && !persistence.historyPending;
     return Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[
       Card(color:colors.secondaryContainer,child:Padding(padding:const EdgeInsets.all(16),
         child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
@@ -298,7 +303,12 @@ class _ToolboxState extends State<Toolbox> {
   Widget historyPanel()=>panel(t('Історія','History'),[
     Text(t('До 30 записів, лише три лічильники. Ручне збереження.','Up to 30 entries, three counts only. Manual save.')),
     if(widget.database!=null) const Text('SQLite'),
-    if(storageFailed) Text(t('Збереження не підтверджено. Перевір сховище.','Persistence unconfirmed. Check storage.')),
+    if(persistence.historyPending) Text(t('Запис історії триває…','Saving history…')),
+    if(storageFailed) ...[
+      Text(t('Збереження не підтверджено. Перевір сховище.','Persistence unconfirmed. Check storage.')),
+      OutlinedButton(onPressed:persistence.historyPending||widget.database==null?null:()=>persist(rows:true),
+        child:Text(t('Повторити запис','Retry saving'))),
+    ],
     FilledButton(onPressed:report==null||busy?null:(){
       setState(() {history.insert(0,HistoryStore.summary(report)); if(history.length>30) history.removeLast();});
       persist(rows:true);
@@ -325,10 +335,11 @@ class _ToolboxState extends State<Toolbox> {
     SwitchListTile(title:Text(t('Темна тема','Dark theme')),value:dark,onChanged:(v)=>changePreferences(theme:v)),
     TextButton(onPressed:()=>changePreferences(language:true,theme:true),child:Text(t('Скинути налаштування','Reset preferences'))),
     Text((widget.database==null&&widget.prefs==null)||storageFailed?t('Локальний запис недоступний або не підтверджений.','Local storage unavailable or unconfirmed.'):t('Локальне сховище доступне.','Local storage available.')),
+    if(persistence.preferencesFailed) Text(t('Запис налаштувань не підтверджено.','Preferences save unconfirmed.')),
     const Divider(),
     Text(t('Конфіденційність','Privacy'),style:const TextStyle(fontWeight:FontWeight.bold)),
     Text(t('Вихідні JSON-файли не зберігаються у базі історії. Копіювання звітів передає агреговані дані до системного буфера обміну.','Source JSON files are not stored in history. Copying reports sends aggregate data to the system clipboard.')),
-    const Divider(),const Text('STARLINK TOOLBOX 0.13.0 Alpha'),const Text('ПАЯЛЬНИК TECH 🇺🇦'),
+    const Divider(),const Text('STARLINK TOOLBOX 0.14.0 Alpha'),const Text('ПАЯЛЬНИК TECH 🇺🇦'),
     Text(t('Незалежний прототип. Не афілійований зі SpaceX.','Independent prototype. Not affiliated with SpaceX.'))
   ]);
   @override Widget build(BuildContext context)=>MaterialApp(
@@ -340,7 +351,7 @@ class _ToolboxState extends State<Toolbox> {
     home:Scaffold(appBar:AppBar(title:const Text('STARLINK TOOLBOX'),leading:const Icon(Icons.satellite_alt)),
     body:SafeArea(child:Center(child:ConstrainedBox(constraints:const BoxConstraints(maxWidth:900),child:ListView(
       key:ValueKey<int>(tab),
-      padding:const EdgeInsets.all(12),children:[const Text('0.13.0 ALPHA • ПАЯЛЬНИК TECH'),const SizedBox(height:8),
+      padding:const EdgeInsets.all(12),children:[const Text('0.14.0 ALPHA • ПАЯЛЬНИК TECH'),const SizedBox(height:8),
       switch(tab){0=>overview(),1=>comparison(),2=>reports(),3=>historyPanel(),_=>settings()}])))),
     bottomNavigationBar:NavigationBar(selectedIndex:tab,onDestinationSelected:(i)=>setState(()=>tab=i),destinations:[
       NavigationDestination(icon:const Icon(Icons.dashboard_outlined),label:t('Огляд','Overview')),

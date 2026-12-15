@@ -41,3 +41,6 @@ Windows x64 bootstrap and CI, per-user SQLite in LOCALAPPDATA/PayalnikTech/Starl
 
 ## Alpha 0.13.0
 Windows MSI generator with four Python fixture tests, embedded cabinet, stable component identities, major-upgrade metadata and shortcuts. Windows CI builds and attempts clean install/uninstall before publishing MSI. MSI is unsigned and per-machine. User data is not deleted by uninstall. Upgrade and launch validation pending.
+
+## Alpha 0.14.0
+Fix a shared persistence error flag that allowed a successful preference write to obscure a failed history write. Track queued history writes and allow retry when SQLite is open. Four unit tests. Remaining checks: physical-device file import/export, process interruption, Windows installation/upgrade and release signing.
