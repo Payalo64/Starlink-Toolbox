@@ -11,6 +11,9 @@ cp "$src/lib/"*.dart "$1/lib/"
 cp "$src/test/"*.dart "$1/test/"
 python3 "$src/android_branding/test_branding.py"
 python3 "$src/android_branding/apply.py" "$1"
+activity="$1/android/app/src/main/kotlin/ua/payalnik/starlink_toolbox/MainActivity.kt"
+test -f "$activity"
+cp "$src/android_export/MainActivity.kt" "$activity"
 cd "$1"
 flutter pub get
 flutter analyze --no-fatal-infos

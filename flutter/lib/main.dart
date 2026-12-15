@@ -10,6 +10,7 @@ import 'analyzer.dart';
 import 'explanation.dart';
 import 'history.dart';
 import 'report_database.dart';
+import 'report_export.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -225,9 +226,33 @@ class _ToolboxState extends State<Toolbox> {
     OutlinedButton(onPressed:baseline==null?null:()=>setState(()=>baseline=null),child:Text(t('Скинути базу','Reset baseline'))),
     if(baseline!=null&&report!=null) SelectableText(pretty(Analyzer.compare(baseline!,report!)))
   ]);
+  bool exporting = false;
+  static const exportChannel = MethodChannel('ua.payalnik.toolbox/export');
+  Widget saveFileButton(String format, String? value) => Builder(builder:(ctx) =>
+    OutlinedButton.icon(icon:const Icon(Icons.save_alt),
+      label:Text(t('Зберегти файл','Save file')+' '+format.toUpperCase()),
+      onPressed:value==null||exporting?null:() async {
+        setState(()=>exporting=true);
+        String? message;
+        try {
+          final saved = await exportChannel.invokeMethod<bool>('saveReport',{'format':format,'text':value});
+          if(saved==true) message=t('Файл збережено','File saved');
+        } catch (_) {
+          message=t('Не вдалося зберегти файл','Unable to save file');
+        } finally {
+          if(mounted) setState(()=>exporting=false);
+        }
+        if(ctx.mounted&&message!=null) ScaffoldMessenger.of(ctx).showSnackBar(SnackBar(content:Text(message)));
+      }));
   Widget reports()=>panel(t('Структурний звіт','Structure report'),[
     Text(t('Лише агреговані лічильники; вони також можуть бути чутливими.','Aggregate counts only; these may still be sensitive.')),
     copyButton(t('Копіювати JSON','Copy JSON'),report==null?null:pretty(report)),
+    Text(t('Файловий експорт містить лише три лічильники. Обери локальну папку; хмарний провайдер може синхронізувати файл.','File export contains only three counters. Choose a local folder; a cloud provider may sync the file.')),
+    Wrap(spacing:8,runSpacing:8,children:[
+      saveFileButton('json',report==null?null:ReportExport.json(report)),
+      saveFileButton('txt',report==null?null:ReportExport.text(report,uk:uk)),
+      saveFileButton('pdf',report==null?null:ReportExport.text(report,uk:uk)),
+    ]),
     if(report!=null) SelectableText(pretty(report))
   ]);
   Widget historyPanel()=>panel(t('Історія','History'),[
@@ -238,6 +263,7 @@ class _ToolboxState extends State<Toolbox> {
       setState(() {history.insert(0,HistoryStore.summary(report)); if(history.length>30) history.removeLast();});
       persist(rows:true);
     },child:Text(t('Зберегти звіт','Save report'))),
+    saveFileButton('csv',history.isEmpty?null:ReportExport.csv(history)),
     copyButton(t('Копіювати CSV','Copy CSV'),history.isEmpty?null:['nodes,keys,depth',for(final r in history) [r['nodes'],r['keys'],r['depth']].join(',')].join('\r\n')),
     Builder(builder:(dialogContext)=>TextButton(onPressed:history.isEmpty?null:() async {
       final confirmed = await showDialog<bool>(context:dialogContext,builder:(ctx)=>AlertDialog(
@@ -262,7 +288,7 @@ class _ToolboxState extends State<Toolbox> {
     const Divider(),
     Text(t('Конфіденційність','Privacy'),style:const TextStyle(fontWeight:FontWeight.bold)),
     Text(t('Вихідні JSON-файли не зберігаються у базі історії. Копіювання звітів передає агреговані дані до системного буфера обміну.','Source JSON files are not stored in history. Copying reports sends aggregate data to the system clipboard.')),
-    const Divider(),const Text('STARLINK TOOLBOX 0.9.0 Alpha'),const Text('ПАЯЛЬНИК TECH 🇺🇦'),
+    const Divider(),const Text('STARLINK TOOLBOX 0.10.0 Alpha'),const Text('ПАЯЛЬНИК TECH 🇺🇦'),
     Text(t('Незалежний прототип. Не афілійований зі SpaceX.','Independent prototype. Not affiliated with SpaceX.'))
   ]);
   @override Widget build(BuildContext context)=>MaterialApp(
@@ -274,7 +300,7 @@ class _ToolboxState extends State<Toolbox> {
     home:Scaffold(appBar:AppBar(title:const Text('STARLINK TOOLBOX'),leading:const Icon(Icons.satellite_alt)),
     body:SafeArea(child:Center(child:ConstrainedBox(constraints:const BoxConstraints(maxWidth:900),child:ListView(
       key:ValueKey<int>(tab),
-      padding:const EdgeInsets.all(12),children:[const Text('0.9.0 ALPHA • ПАЯЛЬНИК TECH'),const SizedBox(height:8),
+      padding:const EdgeInsets.all(12),children:[const Text('0.10.0 ALPHA • ПАЯЛЬНИК TECH'),const SizedBox(height:8),
       switch(tab){0=>overview(),1=>comparison(),2=>reports(),3=>historyPanel(),_=>settings()}])))),
     bottomNavigationBar:NavigationBar(selectedIndex:tab,onDestinationSelected:(i)=>setState(()=>tab=i),destinations:[
       NavigationDestination(icon:const Icon(Icons.dashboard_outlined),label:t('Огляд','Overview')),

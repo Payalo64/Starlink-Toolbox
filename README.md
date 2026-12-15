@@ -3,7 +3,7 @@
 Independent offline JSON structure analysis prototype; not affiliated with SpaceX.
 
 - Web 0.7: open [web/index.html](web/index.html) locally, no external connections.
-- Android 0.9.0 alpha (CI pending): adapted Flutter source, five tabs, UA/EN, local preferences and manually saved summary history, structural JSON comparison and clipboard reports.
+- Android 0.10.0 alpha (CI pending): adapted Flutter source, five tabs, UA/EN, local preferences and manually saved summary history, structural JSON comparison and clipboard reports.
 - [Android build instructions](flutter/README.md)
 - [GitHub Actions](../../actions): automated checks and debug APK artifact if the Android workflow succeeds.
 
@@ -23,3 +23,5 @@ Alpha 0.8.3 adds native Android launch branding with a static vector mark and co
 Alpha 0.8.3 passed 27 Flutter and four Python tests but failed Android resource linking: a literal color was assigned to a drawable reference. Alpha 0.8.4 replaces it with a shape drawable resource and adds a regression test. CI pending.
 
 Alpha 0.9.0 introduces SQLite for aggregate report history (30 records), transactional writes and one-time legacy migration. No raw JSON or identifiers are retained in the database. Seven SQLite unit tests are added; CI and actual Android migration remain unverified. Database failure uses session-only history instead of reviving stale records. Database is local, not separately encrypted.
+
+Alpha 0.10.0 introduces local file export via Android's system document picker: JSON/TXT/PDF summary and CSV history. Only three aggregate counters are written, and there is no new storage permission. Native file saving and PDF rendering require device testing; CI pending.

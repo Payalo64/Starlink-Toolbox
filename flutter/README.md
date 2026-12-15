@@ -29,3 +29,6 @@ Run 49592312304 passed 27 Flutter and four Python tests, but failed :app:process
 
 ## Alpha 0.9.0
 Use sqflite 2.4.7 with transactional snapshots and atomic one-time migration of the legacy three-counter history. Keep preferences for language/theme. Add seven SQLite FFI tests. No raw imported values, keys, or filenames stored. SQLite is not independently encrypted. CI pending.
+
+## Alpha 0.10.0
+Android document picker export of three-counter summaries as JSON, TXT and PDF, plus CSV history. Uses Android PdfDocument and system fonts without new storage permissions or cloud APIs. Users choose their destination; cloud document providers may sync files. Five Dart payload tests; Android picker, PDF rendering, and write behavior require device verification. Native export is Android-only for now.
