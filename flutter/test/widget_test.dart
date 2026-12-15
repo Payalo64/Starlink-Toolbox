@@ -199,4 +199,30 @@ void main(){
     expect(find.text('Booting'),findsNothing);
   });
 
+  testWidgets('reference supports multiword bilingual search and firmware help',(tester) async {
+    await tester.pumpWidget(const Toolbox());
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Моделі'));
+    await tester.pumpAndSettle();
+    final modelSearch=find.byKey(const ValueKey('equipment-reference-search'));
+    await tester.enterText(modelSearch,'  ACTUATED   комплект ');
+    await tester.pumpAndSettle();
+    expect(find.text('Standard Actuated'),findsOneWidget);
+    expect(find.text('Standard'),findsNothing);
+    final statusSearch=find.byKey(const ValueKey('status-reference-search'));
+    await tester.ensureVisible(statusSearch);
+    await tester.pumpAndSettle();
+    await tester.enterText(statusSearch,"від'єднано");
+    await tester.pumpAndSettle();
+    expect(find.text('Disconnected'),findsOneWidget);
+    expect(find.text('Booting'),findsNothing);
+    final firmware=find.text('Автоматичні оновлення');
+    await tester.ensureVisible(firmware);
+    await tester.pumpAndSettle();
+    await tester.tap(firmware.hitTestable());
+    await tester.pumpAndSettle();
+    expect(find.textContaining('Виробник зазначає'),findsOneWidget);
+    expect(tester.takeException(),isNull);
+  });
+
 }
