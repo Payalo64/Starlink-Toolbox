@@ -48,11 +48,28 @@ def prepare(inputs, out, version, sha):
         raise ValueError("MSI not listed")
     if archive not in verify(linux, linux / f"STARLINK_TOOLBOX_{version}_linux_x64.sha256"):
         raise ValueError("Linux archive not listed")
+    optimized = inputs / "optimized"
+    optimized_files = []
+    if tuple(map(int, version.split("."))) >= (0, 17, 0):
+        if "Commit: " + sha not in (optimized / "BUILD-INFO.txt").read_text(encoding="utf-8-sig").splitlines():
+            raise ValueError("Wrong optimized APK build commit")
+        expected = {optimized / f"app-{abi}-release.apk" for abi in ("arm64-v8a", "armeabi-v7a", "x86_64")}
+        if verify(optimized, optimized / "SHA256SUMS.txt") != expected:
+            raise ValueError("Incomplete or unexpected optimized APK manifest")
+        if set(optimized.glob("*.apk")) != expected:
+            raise ValueError("Unexpected APK in optimized bundle")
+        optimized_files = sorted(expected)
+        for apk_file in optimized_files:
+            if not (optimized / (apk_file.name + ".permissions.txt")).is_file():
+                raise ValueError("Missing APK permissions evidence")
     verified = verify(win, win / "SHA256SUMS.txt")
     actual = {p for p in win.rglob("*") if p.is_file() and p != win / "SHA256SUMS.txt"}
     if verified != actual or win / "starlink_toolbox.exe" not in verified or win / "flutter_windows.dll" not in verified:
         raise ValueError("Incomplete Windows manifest")
     shutil.copyfile(apk, out / f"STARLINK_TOOLBOX_{version}_android_debug.apk")
+    for apk_file in optimized_files:
+        abi = apk_file.name.removeprefix("app-").removesuffix("-release.apk")
+        shutil.copyfile(apk_file, out / f"STARLINK_TOOLBOX_{version}_android_{abi}_test.apk")
     shutil.copyfile(installer, out / installer.name)
     shutil.copyfile(archive, out / archive.name)
     with zipfile.ZipFile(out / f"STARLINK_TOOLBOX_{version}_windows_x64.zip", "w", zipfile.ZIP_DEFLATED) as z:
