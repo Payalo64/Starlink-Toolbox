@@ -28,6 +28,8 @@ class MainActivity : FlutterActivity() {
                 }
                 val format = call.argument<String>("format")
                 val text = call.argument<String>("text")
+                val name = call.argument<String>("name") ?: "starlink-toolbox-report"
+                val safeName = if (name in setOf("starlink-toolbox-report", "starlink-maintenance")) name else "starlink-toolbox-report"
                 if (format == null || format !in mime || text == null ||
                     text.toByteArray(Charsets.UTF_8).size > 32768) {
                     result.error("invalid", "Invalid export payload", null)
@@ -42,7 +44,7 @@ class MainActivity : FlutterActivity() {
                     startActivityForResult(Intent(Intent.ACTION_CREATE_DOCUMENT).apply {
                         addCategory(Intent.CATEGORY_OPENABLE)
                         type = mime.getValue(format)
-                        putExtra(Intent.EXTRA_TITLE, "starlink-toolbox-report.$format")
+                        putExtra(Intent.EXTRA_TITLE, "$safeName.$format")
                     }, requestCode)
                 } catch (_: Exception) {
                     pending = null
