@@ -26,14 +26,21 @@ jobs:
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
-          java-version: '17'
+          java-version: '21'
       - uses: subosito/flutter-action@v2
         with:
           channel: stable
           flutter-version: '3.50.3'
       - uses: gradle/actions/setup-gradle@v4
-      - run: flutter --version
+      - name: Verify JDK
+        run: |
+          java -version
+          flutter config --jdk-dir="$JAVA_HOME"
+          flutter --version
       - run: bash flutter/bootstrap.sh "$RUNNER_TEMP/toolbox"
+      - name: Verify Gradle runtime
+        working-directory: ${{ runner.temp }}/toolbox/android
+        run: bash gradlew --version
       - name: Build debug APK
         working-directory: ${{ runner.temp }}/toolbox
         run: bash "$GITHUB_WORKSPACE/flutter/build-android-retry.sh" --debug
