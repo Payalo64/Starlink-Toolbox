@@ -3,7 +3,7 @@
 Independent offline JSON structure analysis prototype; not affiliated with SpaceX.
 
 - Web 0.7: open [web/index.html](web/index.html) locally, no external connections.
-- Android 0.17.0 alpha (CI pending): adapted Flutter source, five tabs, UA/EN, local preferences and manually saved summary history, structural JSON comparison and clipboard reports.
+- Android 0.18.0 alpha (CI pending): adapted Flutter source, five tabs, UA/EN, local preferences and manually saved summary history, structural JSON comparison and clipboard reports.
 - [Android build instructions](flutter/README.md)
 - [GitHub Actions](../../actions): automated checks and debug APK artifact if the Android workflow succeeds.
 
@@ -47,3 +47,6 @@ Manual workflow dispatch creates an unpublished prerelease draft only after succ
 
 ## Alpha 0.17.0 mobile UI and package size
 Compact dashboard and navigation, separate About dialog, two widget tests and Android release-mode ABI split APKs in a separate test artifact. Universal debug artifact is retained for release-draft compatibility. Optimized APKs use generated debug signing, not production signing; actual sizes and compatibility require CI and device checks. User screenshots establish 0.14.0 installation, dashboard and settings, but not persistence, PDF export or full acceptance.
+
+## Alpha 0.18.0 local module self-check
+Settings includes six synthetic checks: JSON parsing, invalid input rejection, comparison, report payload generation, local assistant and isolated in-memory SQLite. Reports pass/fail/skip; no source JSON or history records accessed by the self-check. Does not certify file picker, PDF, durable persistence or equipment. Three regression tests. CI pending.

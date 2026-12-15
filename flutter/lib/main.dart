@@ -15,6 +15,7 @@ import 'platform_storage.dart';
 import 'report_export.dart';
 import 'local_assistant.dart';
 import 'persistence_status.dart';
+import 'self_check.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -335,6 +336,45 @@ class _ToolboxState extends State<Toolbox> {
       subtitle:Text(t('Ключі','Keys')+': '+entry.value['keys'].toString()+' · '+t('Глибина','Depth')+': '+entry.value['depth'].toString()),
       trailing:IconButton(icon:const Icon(Icons.delete_outline),tooltip:t('Видалити','Delete'),onPressed:(){setState(()=>history.removeAt(entry.key));persist(rows:true);}))
   ]);
+  bool checkingModules=false;
+  List<CheckResult>? checkResults;
+  String checkLabel(String id)=>switch(id){
+    'json'=>t('JSON-аналізатор','JSON analyzer'),
+    'invalid'=>t('Відхилення некоректного JSON','Invalid JSON rejection'),
+    'compare'=>t('Порівняння','Comparison'),
+    'export'=>t('Формування звіту','Report generation'),
+    'assistant'=>t('Локальний помічник','Local assistant'),
+    _=>t('SQLite: тимчасова база','SQLite: temporary database'),
+  };
+  Future<void> runModuleChecks() async {
+    if(checkingModules) return;
+    setState((){checkingModules=true;checkResults=null;});
+    try {
+      final results=await SelfCheck.run(openTemporaryDatabase:openSelfCheckDatabase);
+      if(mounted) setState(()=>checkResults=results);
+    } finally {
+      if(mounted) setState(()=>checkingModules=false);
+    }
+  }
+  Widget moduleChecks()=>Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[
+    Text(t('Самоперевірка модулів','Module self-check'),style:const TextStyle(fontWeight:FontWeight.bold)),
+    Text(t('Синтетичні дані та тимчасова SQLite. Не перевіряє обладнання, реальні файли або PDF.','Synthetic data and temporary SQLite. Does not test equipment, real files or PDF.')),
+    const SizedBox(height:6),
+    OutlinedButton.icon(onPressed:checkingModules?null:runModuleChecks,
+      icon:const Icon(Icons.fact_check_outlined),label:Text(t('Запустити перевірку','Run self-check'))),
+    if(checkingModules) const LinearProgressIndicator(),
+    if(checkResults!=null)...[
+      Text(checkResults!.where((r)=>r.state==CheckState.passed).length.toString()+'/'+checkResults!.length.toString()+' '+t('пройдено','passed')),
+      for(final r in checkResults!) ListTile(dense:true,
+        leading:Icon(switch(r.state){CheckState.passed=>Icons.check_circle_outline,CheckState.failed=>Icons.error_outline,CheckState.skipped=>Icons.remove_circle_outline}),
+        title:Text(checkLabel(r.id)),
+        subtitle:Text(switch(r.state){
+          CheckState.passed=>t('Пройдено','Passed'),
+          CheckState.failed=>t('Помилка','Failed'),
+          CheckState.skipped=>t('Пропущено','Skipped'),
+        })),
+    ],
+  ]);
   Widget settings()=>panel(t('Налаштування','Settings'),[
     SwitchListTile(title:Text(t('Українська мова','Ukrainian language')),value:uk,onChanged:(v)=>changePreferences(language:v)),
     SwitchListTile(title:Text(t('Темна тема','Dark theme')),value:dark,onChanged:(v)=>changePreferences(theme:v)),
@@ -345,16 +385,18 @@ class _ToolboxState extends State<Toolbox> {
     Text(t('Конфіденційність','Privacy'),style:const TextStyle(fontWeight:FontWeight.bold)),
     Text(t('Вихідні JSON-файли не зберігаються у базі історії. Копіювання звітів передає агреговані дані до системного буфера обміну.','Source JSON files are not stored in history. Copying reports sends aggregate data to the system clipboard.')),
     const Divider(),
+    moduleChecks(),
+    const Divider(),
     Builder(builder:(ctx)=>ListTile(
       leading:const Icon(Icons.info_outline),
       title:Text(t('Про програму','About')),
-      subtitle:const Text('0.17.0 Alpha'),
+      subtitle:const Text('0.18.0 Alpha'),
       trailing:const Icon(Icons.chevron_right),
       onTap:()=>showDialog<void>(context:ctx,builder:(dialog)=>AlertDialog(
         title:const Text('STARLINK TOOLBOX'),
         content:SingleChildScrollView(child:Column(
           mainAxisSize:MainAxisSize.min,crossAxisAlignment:CrossAxisAlignment.start,children:[
-          const Text('0.17.0 Alpha • ПАЯЛЬНИК TECH 🇺🇦'),
+          const Text('0.18.0 Alpha • ПАЯЛЬНИК TECH 🇺🇦'),
           const SizedBox(height:8),
           Text(t('Незалежний прототип. Не афілійований зі SpaceX.','Independent prototype. Not affiliated with SpaceX.')),
           Text(t('Лише локальний структурний аналіз JSON.','Local JSON structure analysis only.')),
@@ -372,7 +414,7 @@ class _ToolboxState extends State<Toolbox> {
     home:Scaffold(appBar:AppBar(title:const Text('STARLINK TOOLBOX'),leading:const Icon(Icons.satellite_alt)),
     body:SafeArea(child:Center(child:ConstrainedBox(constraints:const BoxConstraints(maxWidth:900),child:ListView(
       key:ValueKey<int>(tab),
-      padding:const EdgeInsets.all(8),children:[const Text('0.17.0 ALPHA • ПАЯЛЬНИК TECH',style:TextStyle(fontSize:12)),const SizedBox(height:4),
+      padding:const EdgeInsets.all(8),children:[const Text('0.18.0 ALPHA • ПАЯЛЬНИК TECH',style:TextStyle(fontSize:12)),const SizedBox(height:4),
       switch(tab){0=>overview(),1=>comparison(),2=>reports(),3=>historyPanel(),_=>settings()}])))),
     bottomNavigationBar:NavigationBar(height:64,selectedIndex:tab,onDestinationSelected:(i)=>setState(()=>tab=i),destinations:[
       NavigationDestination(icon:const Icon(Icons.dashboard_outlined),label:t('Огляд','Overview')),

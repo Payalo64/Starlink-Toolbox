@@ -53,3 +53,6 @@ Manual release-draft workflow requires source commit SHA and four matching succe
 
 ## Alpha 0.17.0
 Compact dashboard, smaller status banner and navigation bar, separate About dialog. Two new widget tests. Android CI additionally builds split release-mode APKs for arm64-v8a, armeabi-v7a and x86_64 using test signing only. Size measurements pending. Debug APK remains the release draft input. Device screenshots of 0.14.0 confirm launch and settings only.
+
+## Alpha 0.18.0
+Settings self-check runs synthetic fixtures and an isolated in-memory SQLite round trip. It never modifies the real history. Six checks and three automated tests. Native device results remain unverified.

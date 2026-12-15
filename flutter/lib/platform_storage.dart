@@ -27,3 +27,12 @@ Future<ReportDatabase> openPlatformReports() async {
   return ReportDatabase.open(factory:databaseFactoryFfi,
     path:[directory.path,'toolbox_reports.db'].join(Platform.pathSeparator));
 }
+
+/// Isolated database for synthetic checks; never opens the user's history file.
+Future<ReportDatabase> openSelfCheckDatabase() async {
+  if(Platform.isWindows || Platform.isLinux) {
+    sqfliteFfiInit();
+    return ReportDatabase.open(factory:databaseFactoryFfi,path:':memory:');
+  }
+  return ReportDatabase.open(path:':memory:');
+}
