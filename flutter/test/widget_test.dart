@@ -151,4 +151,27 @@ void main(){
     expect(find.text('Persistence unconfirmed'),findsOneWidget);
   });
 
+  testWidgets('equipment family search filters and restores query',(tester) async {
+    await tester.pumpWidget(const Toolbox());
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Моделі'));
+    await tester.pumpAndSettle();
+    expect(find.text('Standard'),findsOneWidget);
+    expect(find.text('Mini'),findsOneWidget);
+    final search=find.byKey(const ValueKey('equipment-reference-search'));
+    await tester.enterText(search,'mini');
+    await tester.pumpAndSettle();
+    expect(find.text('Mini'),findsOneWidget);
+    expect(find.text('Standard'),findsNothing);
+    await tester.tap(find.text('Огляд'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Моделі'));
+    await tester.pumpAndSettle();
+    expect(find.text('mini'),findsOneWidget);
+    expect(find.text('Standard'),findsNothing);
+    await tester.enterText(search,'not-a-kit');
+    await tester.pumpAndSettle();
+    expect(find.text('Збігів немає'),findsOneWidget);
+  });
+
 }
