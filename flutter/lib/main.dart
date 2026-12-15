@@ -11,6 +11,7 @@ import 'analyzer.dart';
 import 'debugdata_viewer.dart';
 import 'device_maintenance_report.dart';
 import 'revision_catalog.dart';
+import 'maintenance_reference.dart';
 import 'app_version.dart';
 import 'explanation.dart';
 import 'history.dart';
@@ -284,8 +285,7 @@ class _ToolboxState extends State<Toolbox> {
     TextButton(onPressed:revisions.entries.isEmpty?null:()=>setState((){revisions.clear();catalogNotice=null;}),
       child:Text(t('Очистити довідник','Clear reference'))),
   ]);
-  Widget overview() => Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[
-    panel(t('Імпорт Starlink DebugData','Import Starlink DebugData'),[
+  Widget importTools()=>panel(t('Імпорт Starlink DebugData','Import Starlink DebugData'),[
       Text(t('Локальний перегляд полів діагностичного файлу.','Local view of diagnostic file fields.')),
       const SizedBox(height:12),
       Wrap(spacing:8,runSpacing:8,children:[
@@ -298,22 +298,72 @@ class _ToolboxState extends State<Toolbox> {
       ]),
       if(busy) const LinearProgressIndicator(),
       if(notice!=null) Text(message(notice!)),
+    ]);
+  String referenceQuery='';
+  Widget toolTile(IconData icon,String title,String subtitle,int target)=>Card.outlined(
+    child:ListTile(leading:Icon(icon,size:28),title:Text(title,style:const TextStyle(fontWeight:FontWeight.w600)),
+      subtitle:Text(subtitle),trailing:const Icon(Icons.chevron_right),
+      onTap:()=>setState(()=>tab=target)));
+  Widget overview()=>Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[
+    panel(t('Інженерний центр','Engineering center'),[
+      Text(t('Локальні інструменти та довідники','Local tools and reference')),
+      if(syntheticReport) Text(t('ДЕМОНСТРАЦІЙНІ ДАНІ','SYNTHETIC DATA')),
+      if(!syntheticReport) Text(t('Немає прямого підключення','No live connection')),
     ]),
-    if(syntheticReport) Text(t('ДЕМОНСТРАЦІЙНІ ДАНІ','SYNTHETIC DATA'),style:const TextStyle(fontWeight:FontWeight.bold)),
-    deviceDetails(),
-    panel(t('Робота зі звітом','Report tools'),[
-      ListTile(leading:const Icon(Icons.description_outlined),
-        title:Text(t('Технічний звіт','Maintenance report')),
-        subtitle:Text(t('Перегляд та експорт','Preview and export')),
-        trailing:const Icon(Icons.chevron_right),onTap:()=>setState(()=>tab=2)),
-      ListTile(leading:const Icon(Icons.compare_arrows),
-        title:Text(t('Порівняти звіти','Compare reports')),
-        trailing:const Icon(Icons.chevron_right),onTap:()=>setState(()=>tab=1)),
-      ListTile(leading:const Icon(Icons.history),
-        title:Text(t('Переглянути історію','View history')),
-        trailing:const Icon(Icons.chevron_right),onTap:()=>setState(()=>tab=3)),
-    ]),
+    toolTile(Icons.satellite_alt,t('Термінал','Dish'),t('Апаратна ревізія та версія ПЗ','Hardware revision and software version'),5),
+    toolTile(Icons.router,t('Роутер','Router'),t('Інформація з діагностичного файлу','Information from diagnostic file'),6),
+    toolTile(Icons.warning_amber,t('Повідомлення','Alerts'),t('Офлайн-довідник повідомлень','Offline alert glossary'),2),
+    toolTile(Icons.menu_book_outlined,t('Моделі обладнання','Equipment models'),t('Назви офіційних комплектів','Official kit names'),7),
+    toolTile(Icons.compare_arrows,t('Порівняти звіти','Compare reports'),t('Версії з двох файлів','Versions from two files'),8),
+    toolTile(Icons.description_outlined,t('Технічний звіт','Maintenance report'),t('Перегляд звіту','Report preview'),9),
+    toolTile(Icons.history,t('Переглянути історію','View history'),t('Структурні записи','Structural records'),10),
   ]);
+  Widget equipmentPage(String kind){
+    final d=importedDevices?[kind];
+    final data=d is Map?d:null;
+    final alerts=data?['maintenanceAlerts'];
+    return Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[
+      panel(kind=='dish'?t('Термінал Starlink','Starlink dish'):t('Роутер Starlink','Starlink router'),[
+        Text(syntheticReport?t('Демонстраційні дані','Synthetic data'):t('Немає прямого підключення','No live connection')),
+        for(final key in DeviceMaintenanceReport.versionFields)
+          ListTile(dense:true,title:Text(DeviceMaintenanceReport.label(key,uk:uk)),
+            subtitle:SelectableText(DeviceMaintenanceReport.value(data?[key],uk:uk))),
+        if(data==null) Text(t('Дані не завантажено. Довідник доступний без імпорту.','No data loaded. Reference is available without import.')),
+        if(alerts is Map) for(final e in alerts.entries)
+          ListTile(dense:true,leading:Icon(e.value==true?Icons.warning_amber:Icons.info_outline),
+            title:Text(maintenanceLabel(e.key.toString())),
+            subtitle:Text(DeviceMaintenanceReport.value(e.value,uk:uk))),
+      ]),
+      toolTile(Icons.swap_horiz,kind=='dish'?t('Роутер','Router'):t('Термінал','Dish'),t('Інший розділ обладнання','Other equipment section'),kind=='dish'?6:5),
+      toolTile(Icons.menu_book_outlined,t('Моделі обладнання','Equipment models'),t('Загальний довідник','General reference'),7),
+      toolTile(Icons.warning_amber,t('Повідомлення','Alerts'),t('Термінологія','Terminology'),2),
+      TextButton(onPressed:()=>setState(()=>tab=0),child:Text(t('На головну','Home'))),
+    ]);
+  }
+  Widget glossary()=>panel(t('Довідник повідомлень','Alert glossary'),[
+    Text(t('Загальні визначення, не оцінка справності.','General definitions, not a health assessment.')),
+    TextField(onChanged:(v)=>setState(()=>referenceQuery=v),decoration:InputDecoration(
+      prefixIcon:const Icon(Icons.search),hintText:t('Пошук за назвою або кодом','Search name or code'))),
+    if(MaintenanceReference.search(referenceQuery).isEmpty) Text(t('Нічого не знайдено','No results')),
+    for(final e in MaintenanceReference.search(referenceQuery)) ListTile(
+      title:Text(uk?e.$2:e.$3),subtitle:Text(e.$1+'\\n'+(uk?e.$4:e.$5))),
+  ]);
+  Widget models()=>Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[
+    panel(t('Моделі Starlink','Starlink models'),[
+      Text(t('Назви комплектів з офіційного довідника. Це не автоматичне визначення ревізії.','Kit names from the official reference. Not automatic revision identification.')),
+      for(final model in ['Standard Circular','Standard Actuated','Standard 4','Standard 4 X','V5','Mini','Enterprise','Performance (Gen 1)','Performance (Gen 2)','Performance (Gen 3)'])
+        ListTile(dense:true,leading:const Icon(Icons.satellite_alt),title:Text(model)),
+      const SelectableText('starlink.com/support/article/61d2f65f-85b8-a5b2-9bad-b3c2f27379d6'),
+    ]),
+    revisionCatalog(),
+  ]);
+  Widget toolsPage()=>Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[
+    importTools(),
+    toolTile(Icons.compare_arrows,t('Порівняти звіти','Compare reports'),t('Два файли','Two files'),8),
+    toolTile(Icons.description_outlined,t('Технічний звіт','Maintenance report'),t('Перегляд та експорт','Preview and export'),9),
+    toolTile(Icons.history,t('Переглянути історію','View history'),t('Локальні записи','Local records'),10),
+  ]);
+  int get navIndex=>switch(tab){0=>0,5||6=>1,2||7=>2,3||8||9||10=>3,4=>4,_=>0};
   Widget maintenancePanel(){
     final devices=importedDevices;
     final preview=devices==null?null:DeviceMaintenanceReport.text(devices,uk:uk);
@@ -544,12 +594,12 @@ class _ToolboxState extends State<Toolbox> {
     body:SafeArea(child:Center(child:ConstrainedBox(constraints:const BoxConstraints(maxWidth:900),child:ListView(
       key:ValueKey<int>(tab),
       padding:const EdgeInsets.all(8),children:[const Text('$appVersion ALPHA • ПАЯЛЬНИК TECH',style:TextStyle(fontSize:12)),const SizedBox(height:4),
-      switch(tab){0=>overview(),1=>comparison(),2=>reports(),3=>historyPanel(),_=>settings()}])))),
-    bottomNavigationBar:NavigationBar(height:64,selectedIndex:tab,onDestinationSelected:(i)=>setState(()=>tab=i),destinations:[
+      switch(tab){0=>overview(),5=>equipmentPage('dish'),6=>equipmentPage('router'),2=>glossary(),7=>models(),3=>toolsPage(),8=>comparison(),9=>reports(),10=>historyPanel(),_=>settings()}])))),
+    bottomNavigationBar:NavigationBar(height:64,selectedIndex:navIndex,onDestinationSelected:(i)=>setState(()=>tab=i==1?5:i),destinations:[
       NavigationDestination(icon:const Icon(Icons.dashboard_outlined),label:t('Огляд','Overview')),
-      NavigationDestination(icon:const Icon(Icons.compare_arrows),label:t('Порівняння','Compare')),
-      NavigationDestination(icon:const Icon(Icons.description_outlined),label:t('Звіти','Reports')),
-      NavigationDestination(icon:const Icon(Icons.history),label:t('Історія','History')),
+      NavigationDestination(icon:const Icon(Icons.satellite_alt),label:t('Пристрої','Devices')),
+      NavigationDestination(icon:const Icon(Icons.menu_book_outlined),label:t('Довідник','Reference')),
+      NavigationDestination(icon:const Icon(Icons.build_outlined),label:t('Інструменти','Tools')),
       NavigationDestination(icon:const Icon(Icons.settings_outlined),label:t('Опції','Settings'))
     ])));
 }
