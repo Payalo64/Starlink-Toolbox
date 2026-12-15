@@ -69,12 +69,16 @@ jobs:
           mkdir -p "$RUNNER_TEMP/release-inputs"
           cd "$RUNNER_TEMP/release-inputs"
           gh run download "$ANDROID_RUN" --repo "$GITHUB_REPOSITORY" -n "starlink-toolbox-$version-alpha-debug" -D android
+          if [[ "$(printf '%s\n' '0.17.0' "$version" | sort -V | head -1)" == '0.17.0' ]]; then
+            gh run download "$ANDROID_RUN" --repo "$GITHUB_REPOSITORY" -n "starlink-toolbox-$version-alpha-optimized-test-apks" -D optimized
+          fi
           gh run download "$WINDOWS_RUN" --repo "$GITHUB_REPOSITORY" -n "starlink-toolbox-$version-alpha-windows-x64" -D windows
           gh run download "$WINDOWS_RUN" --repo "$GITHUB_REPOSITORY" -n "starlink-toolbox-$version-alpha-windows-msi" -D msi
           gh run download "$LINUX_RUN" --repo "$GITHUB_REPOSITORY" -n "starlink-toolbox-$version-alpha-linux-x64" -D linux
       - name: Verify checksums and prepare release assets
         run: |
           set -euo pipefail
+          python flutter/release/test_prepare.py
           python flutter/release/prepare.py "$RUNNER_TEMP/release-inputs" "$RUNNER_TEMP/release-assets" "$VERSION" "$SOURCE_SHA"
       - name: Create draft prerelease without replacing existing releases
         run: |
@@ -84,12 +88,16 @@ jobs:
             echo "Release already exists; refusing to overwrite" >&2
             exit 1
           fi
+          if [[ -n "$(git ls-remote --tags origin "refs/tags/$tag")" ]]; then
+            echo "Tag already exists; refusing to reuse it" >&2
+            exit 1
+          fi
           notes="$RUNNER_TEMP/release-notes.md"
           printf '%s\n' \
             "Experimental offline JSON structure analyzer; not affiliated with SpaceX." \
             "Commit: $SOURCE_SHA" \
             "CI: Android $ANDROID_RUN; Windows $WINDOWS_RUN; Linux $LINUX_RUN; Web $WEB_RUN." \
-            "Android APK is debug-signed. Windows MSI and EXE are unsigned. Linux targets Ubuntu 24.04 x64." \
+            "Android APKs use test signing, including optimized ABI builds. Windows MSI and EXE are unsigned. Linux targets Ubuntu 24.04 x64." \
             "No device connectivity or account access. Physical-device acceptance and MSI upgrade testing remain separate." \
             "Verify SHA256SUMS.txt before installing. Extract the full Windows ZIP or Linux tar.gz." > "$notes"
           gh release create "$tag" "$RUNNER_TEMP/release-assets/"* \
