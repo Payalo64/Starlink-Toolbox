@@ -477,7 +477,7 @@ class _ToolboxState extends State<Toolbox> {
       Text(t('Каталог сімейств. Не визначає модель, ревізію або активацію автоматично.',
         'Family catalog. Does not automatically identify model, revision or activation.')),
       const SizedBox(height:8),
-      TextField(key:const ValueKey('equipment-reference-search'),
+      TextFormField(key:const ValueKey('equipment-reference-search'),initialValue:referenceQuery,
         decoration:InputDecoration(prefixIcon:const Icon(Icons.search),
           labelText:t('Пошук моделі','Find a model')),
         onChanged:(v)=>setState(()=>referenceQuery=v)),
