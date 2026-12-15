@@ -100,9 +100,9 @@ void main(){
     await tester.tap(find.text('Моделі'));await tester.pumpAndSettle();
     await tester.enterText(find.byType(TextField),'Standard Circular');
     await tester.pumpAndSettle();
-    expect(find.text('Standard Circular'),findsOneWidget);
+    expect(find.byKey(const ValueKey('Standard Circular')),findsOneWidget);
     expect(find.text('Enterprise'),findsNothing);
-    await tester.tap(find.text('Standard Circular'));await tester.pumpAndSettle();
+    await tester.tap(find.descendant(of:find.byKey(const ValueKey('Standard Circular')),matching:find.text('Standard Circular')));await tester.pumpAndSettle();
     expect(find.text('Моторизований механізм'),findsOneWidget);
   });
   testWidgets('compact dashboard on narrow screen',(tester) async {
