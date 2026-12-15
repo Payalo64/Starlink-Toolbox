@@ -32,3 +32,6 @@ Use sqflite 2.4.7 with transactional snapshots and atomic one-time migration of 
 
 ## Alpha 0.10.0
 Android document picker export of three-counter summaries as JSON, TXT and PDF, plus CSV history. Uses Android PdfDocument and system fonts without new storage permissions or cloud APIs. Users choose their destination; cloud document providers may sync files. Five Dart payload tests; Android picker, PDF rendering, and write behavior require device verification. Native export is Android-only for now.
+
+## Alpha 0.11.0
+Rule-based local assistant with selectable help topics, aggregate summaries and comparison explanations. It is not a generative AI system. Six unit tests added. Android CI pending.

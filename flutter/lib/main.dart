@@ -11,6 +11,7 @@ import 'explanation.dart';
 import 'history.dart';
 import 'report_database.dart';
 import 'report_export.dart';
+import 'local_assistant.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -187,6 +188,22 @@ class _ToolboxState extends State<Toolbox> {
       subtitle:Text(t('Збережені структурні звіти','Saved structure reports')),trailing:const Icon(Icons.chevron_right),
       onTap:()=>setState(()=>tab=3)),
   ]);
+  String assistantTopic = 'nodes';
+  Widget assistantHelp() => panel(t('Довідка помічника','Assistant help'),[
+    Text(t('Локальні правила, без ШІ-моделі та мережевих запитів.','Local rules, no AI model or network requests.')),
+    Wrap(spacing:6,runSpacing:4,children:[
+      for(final topic in ['nodes','keys','depth','privacy'])
+        ChoiceChip(label:Text(switch(topic){
+          'nodes'=>t('Вузли','Nodes'),'keys'=>t('Ключі','Keys'),
+          'depth'=>t('Глибина','Depth'),_=>t('Приватність','Privacy')}),
+          selected:assistantTopic==topic,onSelected:(_)=>setState(()=>assistantTopic=topic)),
+    ]),
+    SelectableText(LocalAssistant.help(assistantTopic,uk:uk)),
+    if(report!=null)...[
+      const Divider(),
+      SelectableText(LocalAssistant.summary(report!,uk:uk)),
+    ],
+  ]);
   Widget overview() => Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[
     dashboardStatus(),
     panel(t('Локальний аналіз JSON','Local JSON analysis'),[
@@ -218,13 +235,19 @@ class _ToolboxState extends State<Toolbox> {
       SelectableText(Explanation.text(report!,uk:uk)),
       copyButton(t('Копіювати TXT','Copy TXT'),Explanation.text(report!,uk:uk))
     ]),
+    assistantHelp(),
     quickAccess(),
   ]);
   Widget comparison()=>panel(t('Порівняння структури','Structure comparison'),[
     Text(t('Зафіксуйте базу, потім імпортуйте інший файл.','Set the baseline, then import another file.')),
     FilledButton(onPressed:report==null||busy?null:()=>setState(()=>baseline=report),child:Text(t('Зафіксувати базу','Set baseline'))),
     OutlinedButton(onPressed:baseline==null?null:()=>setState(()=>baseline=null),child:Text(t('Скинути базу','Reset baseline'))),
-    if(baseline!=null&&report!=null) SelectableText(pretty(Analyzer.compare(baseline!,report!)))
+    if(baseline!=null&&report!=null)...[
+      const Divider(),
+      SelectableText(LocalAssistant.comparison(baseline!,report!,uk:uk)),
+      copyButton(t('Копіювати пояснення','Copy explanation'),LocalAssistant.comparison(baseline!,report!,uk:uk)),
+      SelectableText(pretty(Analyzer.compare(baseline!,report!))),
+    ]
   ]);
   bool exporting = false;
   static const exportChannel = MethodChannel('ua.payalnik.toolbox/export');
@@ -288,7 +311,7 @@ class _ToolboxState extends State<Toolbox> {
     const Divider(),
     Text(t('Конфіденційність','Privacy'),style:const TextStyle(fontWeight:FontWeight.bold)),
     Text(t('Вихідні JSON-файли не зберігаються у базі історії. Копіювання звітів передає агреговані дані до системного буфера обміну.','Source JSON files are not stored in history. Copying reports sends aggregate data to the system clipboard.')),
-    const Divider(),const Text('STARLINK TOOLBOX 0.10.0 Alpha'),const Text('ПАЯЛЬНИК TECH 🇺🇦'),
+    const Divider(),const Text('STARLINK TOOLBOX 0.11.0 Alpha'),const Text('ПАЯЛЬНИК TECH 🇺🇦'),
     Text(t('Незалежний прототип. Не афілійований зі SpaceX.','Independent prototype. Not affiliated with SpaceX.'))
   ]);
   @override Widget build(BuildContext context)=>MaterialApp(
@@ -300,7 +323,7 @@ class _ToolboxState extends State<Toolbox> {
     home:Scaffold(appBar:AppBar(title:const Text('STARLINK TOOLBOX'),leading:const Icon(Icons.satellite_alt)),
     body:SafeArea(child:Center(child:ConstrainedBox(constraints:const BoxConstraints(maxWidth:900),child:ListView(
       key:ValueKey<int>(tab),
-      padding:const EdgeInsets.all(12),children:[const Text('0.10.0 ALPHA • ПАЯЛЬНИК TECH'),const SizedBox(height:8),
+      padding:const EdgeInsets.all(12),children:[const Text('0.11.0 ALPHA • ПАЯЛЬНИК TECH'),const SizedBox(height:8),
       switch(tab){0=>overview(),1=>comparison(),2=>reports(),3=>historyPanel(),_=>settings()}])))),
     bottomNavigationBar:NavigationBar(selectedIndex:tab,onDestinationSelected:(i)=>setState(()=>tab=i),destinations:[
       NavigationDestination(icon:const Icon(Icons.dashboard_outlined),label:t('Огляд','Overview')),
