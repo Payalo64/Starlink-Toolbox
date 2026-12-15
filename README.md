@@ -3,7 +3,7 @@
 Independent offline JSON structure analysis prototype; not affiliated with SpaceX.
 
 - Web 0.7: open [web/index.html](web/index.html) locally, no external connections.
-- Android 0.14.0 alpha (CI pending): adapted Flutter source, five tabs, UA/EN, local preferences and manually saved summary history, structural JSON comparison and clipboard reports.
+- Android 0.15.0 alpha (CI pending): adapted Flutter source, five tabs, UA/EN, local preferences and manually saved summary history, structural JSON comparison and clipboard reports.
 - [Android build instructions](flutter/README.md)
 - [GitHub Actions](../../actions): automated checks and debug APK artifact if the Android workflow succeeds.
 
@@ -36,3 +36,8 @@ Adds unsigned WiX 4.0.6 per-machine x64 installer, Start Menu and desktop shortc
 
 ## Alpha 0.14.0 audit pass 1
 Independent error tracking for report and preference writes, queued history status and explicit retry of the current snapshot. Four regression tests. This is a targeted audit of persistence, not a complete security or release certification. Windows and Android CI pending.
+
+## Linux 0.15.0 alpha
+Linux x64 Ubuntu 24.04 build workflow, XDG-aware SQLite directory, native desktop file export, four path-selection tests and Xvfb startup/database smoke test. Packaging uses tar.gz to retain executable permissions. PDF remains Android-only. Linux CI is unverified; other distributions are not certified.
+
+Confirmed Windows 0.12.0 portable bundle: https://github.com/Payalo64/Starlink-Toolbox/actions/runs/49596763668/artifacts/16907197510 (expires 2026-12-29). Build passed; actual interactive Windows launch not confirmed.

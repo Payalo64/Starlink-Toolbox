@@ -266,7 +266,7 @@ class _ToolboxState extends State<Toolbox> {
         String? message;
         try {
           final bool? saved;
-          if(Platform.isWindows) {
+          if(Platform.isWindows || Platform.isLinux) {
             final destination = await getSaveLocation(
               suggestedName:'starlink-toolbox-report.'+format,
               acceptedTypeGroups:[XTypeGroup(label:format.toUpperCase(),extensions:[format])]);
@@ -295,9 +295,9 @@ class _ToolboxState extends State<Toolbox> {
     Wrap(spacing:8,runSpacing:8,children:[
       saveFileButton('json',report==null?null:ReportExport.json(report)),
       saveFileButton('txt',report==null?null:ReportExport.text(report,uk:uk)),
-      if(!Platform.isWindows) saveFileButton('pdf',report==null?null:ReportExport.text(report,uk:uk)),
+      if(Platform.isAndroid) saveFileButton('pdf',report==null?null:ReportExport.text(report,uk:uk)),
     ]),
-    if(Platform.isWindows) Text(t('PDF поки доступний лише на Android.','PDF is currently Android-only.')),
+    if(!Platform.isAndroid) Text(t('PDF поки доступний лише на Android.','PDF is currently Android-only.')),
     if(report!=null) SelectableText(pretty(report))
   ]);
   Widget historyPanel()=>panel(t('Історія','History'),[
@@ -339,7 +339,7 @@ class _ToolboxState extends State<Toolbox> {
     const Divider(),
     Text(t('Конфіденційність','Privacy'),style:const TextStyle(fontWeight:FontWeight.bold)),
     Text(t('Вихідні JSON-файли не зберігаються у базі історії. Копіювання звітів передає агреговані дані до системного буфера обміну.','Source JSON files are not stored in history. Copying reports sends aggregate data to the system clipboard.')),
-    const Divider(),const Text('STARLINK TOOLBOX 0.14.0 Alpha'),const Text('ПАЯЛЬНИК TECH 🇺🇦'),
+    const Divider(),const Text('STARLINK TOOLBOX 0.15.0 Alpha'),const Text('ПАЯЛЬНИК TECH 🇺🇦'),
     Text(t('Незалежний прототип. Не афілійований зі SpaceX.','Independent prototype. Not affiliated with SpaceX.'))
   ]);
   @override Widget build(BuildContext context)=>MaterialApp(
@@ -351,7 +351,7 @@ class _ToolboxState extends State<Toolbox> {
     home:Scaffold(appBar:AppBar(title:const Text('STARLINK TOOLBOX'),leading:const Icon(Icons.satellite_alt)),
     body:SafeArea(child:Center(child:ConstrainedBox(constraints:const BoxConstraints(maxWidth:900),child:ListView(
       key:ValueKey<int>(tab),
-      padding:const EdgeInsets.all(12),children:[const Text('0.14.0 ALPHA • ПАЯЛЬНИК TECH'),const SizedBox(height:8),
+      padding:const EdgeInsets.all(12),children:[const Text('0.15.0 ALPHA • ПАЯЛЬНИК TECH'),const SizedBox(height:8),
       switch(tab){0=>overview(),1=>comparison(),2=>reports(),3=>historyPanel(),_=>settings()}])))),
     bottomNavigationBar:NavigationBar(selectedIndex:tab,onDestinationSelected:(i)=>setState(()=>tab=i),destinations:[
       NavigationDestination(icon:const Icon(Icons.dashboard_outlined),label:t('Огляд','Overview')),

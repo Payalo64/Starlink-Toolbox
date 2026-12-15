@@ -44,3 +44,6 @@ Windows MSI generator with four Python fixture tests, embedded cabinet, stable c
 
 ## Alpha 0.14.0
 Fix a shared persistence error flag that allowed a successful preference write to obscure a failed history write. Track queued history writes and allow retry when SQLite is open. Four unit tests. Remaining checks: physical-device file import/export, process interruption, Windows installation/upgrade and release signing.
+
+## Alpha 0.15.0
+Linux desktop build via bootstrap-linux.sh and CI. Store SQLite under absolute XDG_DATA_HOME or HOME/.local/share/payalnik-tech/starlink-toolbox. Linux ZIP artifact contains a tar.gz bundle and checksum. CI checks shared libraries and attempts Xvfb launch with an isolated home and database path. Four path tests. Desktop file export is JSON/TXT/CSV; PDF remains Android-only. CI pending.
