@@ -1,0 +1,12 @@
+const {test}=require('node:test');
+const assert=require('node:assert/strict');
+const {inspect,compare}=require('./core.js');
+const h=require('./history.js'), e=require('./explain.js'), p=require('./preferences.js');
+test('JSON object and array',()=>{assert.equal(inspect('{}').nodes,1);assert.equal(inspect('[1,2]').counts.number,2)});
+test('bad input rejected',()=>{assert.throws(()=>inspect('{'));assert.throws(()=>inspect('null'))});
+test('deep input rejected',()=>assert.throws(()=>inspect('['.repeat(100000)+']'.repeat(100000))));
+test('private values and names omitted',()=>assert.doesNotMatch(JSON.stringify(inspect('{"SECRET_FIELD":"SECRET_VALUE"}')),/SECRET_/));
+test('comparison',()=>{const a=inspect('{}');assert.equal(compare(a,a).summary.nodes,0)});
+test('history recovery',()=>{const a=inspect('{}');assert.deepEqual(h.restore(JSON.stringify([a,null,a])),[h.summary(a),h.summary(a)])});
+test('local explanation',()=>assert.match(e.reportText(inspect('{"a":[]}')),/Порожні значення/));
+test('preferences whitelist',()=>assert.equal(p.serialize({theme:'light',compact:true,secret:'private'}),'{"theme":"light","compact":true}'));

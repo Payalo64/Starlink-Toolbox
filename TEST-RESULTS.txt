@@ -1,0 +1,78 @@
+PASS valid object
+PASS valid array
+PASS malformed JSON
+PASS scalar rejected
+PASS oversized file
+PASS deep JSON
+PASS privacy: values and custom keys excluded
+PASS prototype keys
+PASS aliases case insensitive
+PASS too many nodes
+PASS BOM JSON
+PASS empty values
+PASS depth histogram
+PASS numeric overflow
+PASS compare delta
+PASS preflight rejects very deep JSON
+PASS brackets and escapes in strings ignored
+PASS boundary nested empty arrays
+PASS whitelist only
+PASS no source values or names
+PASS bounded history
+PASS malformed storage
+PASS invalid counts rejected
+PASS restore strips extras
+PASS csv numeric only
+PASS invalid depth
+PASS recover valid rows alongside corrupt ones
+PASS reject oversized stored data
+PASS summary of empty root
+PASS empty value explanation
+PASS ordinary file no empty warning
+PASS overflow explanation
+PASS no private values or keys
+PASS invalid scope
+PASS invalid numeric count
+PASS invalid quality count
+PASS preferences defaults
+PASS preferences valid
+PASS preferences invalid JSON
+PASS preferences strict types
+PASS preferences whitelist
+PASS browser demo
+PASS browser baseline
+PASS browser import and compare
+PASS browser report export
+PASS browser invalid file
+PASS browser clear
+PASS browser no remote requests or script errors
+PASS explicit opt-in
+PASS save history
+PASS simulated storage whitelist
+PASS CSV download
+PASS simulated storage clear
+PASS no remote requests or page errors
+PASS explanation initial
+PASS explanation demo
+PASS TXT export
+PASS invalid UTF-8 rejection
+PASS explanation reset
+PASS explanation no page errors
+PASS preferences restore from simulated storage
+PASS theme toggle
+PASS compact toggle
+PASS preferences storage whitelist
+PASS preference reset
+PASS print disabled without report
+PASS print content privacy
+PASS print content cleared
+PASS print layout
+PASS no requests or script errors
+PASS simulated history restored after document replacement
+PASS partial corrupt history recovery
+PASS individual deletion persists in simulated storage
+PASS full clear persists in simulated storage
+PASS no script errors
+
+Result: 75 checks passed (41 Node, 34 Chromium).
+Flutter SDK unavailable; Dart code and tests not run. Browser storage tests simulated; actual navigation blocked by environment policy. No hardware integration or APK.
