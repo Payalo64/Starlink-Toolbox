@@ -8,6 +8,11 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'analyzer.dart';
+import 'debugdata_viewer.dart';
+import 'device_maintenance_report.dart';
+import 'revision_catalog.dart';
+import 'maintenance_reference.dart';
+import 'equipment_model.dart';
 import 'app_version.dart';
 import 'explanation.dart';
 import 'history.dart';
@@ -58,7 +63,11 @@ class _ToolboxState extends State<Toolbox> {
   bool get storageFailed => persistence.historyFailed || widget.databaseFailed;
   int tab = 0;
   Map<String,dynamic>? report, baseline;
+  Map<String,dynamic>? importedDevices, baselineDevices;
   final history = <Map<String,int>>[];
+  final revisions=RevisionCatalog();
+  String? catalogNotice;
+  bool syntheticReport=false;
   String? notice;
   Future<void> writes = Future<void>.value();
   @override void initState() {
@@ -106,16 +115,17 @@ class _ToolboxState extends State<Toolbox> {
     setState(() { uk = language ?? uk; dark = theme ?? dark; });
     persist(preferences:true);
   }
-  Future<void> analyze(Future<String?> Function() load) async {
+  Future<void> analyze(Future<String?> Function() load,{bool demo=false}) async {
     if (busy) return;
-    setState(() { busy = true; notice = null; });
+    setState(() { busy = true; notice = null; catalogNotice=null; });
     try {
       final source = await load();
       if (source == null) return;
-      final r = await compute(Analyzer.inspect, source);
-      if (mounted) setState(() { report = r; notice = 'ok'; });
+      final r = await compute(DebugDataViewer.inspect, source);
+      final details=r.remove('deviceDetails');
+      if (mounted) setState(() { report = r; importedDevices=details is Map<String,dynamic>?details:null; syntheticReport=demo; notice = demo?'demo':'ok'; });
     } catch (e) {
-      if (mounted) setState(() { report = null; notice = e is FormatException ? e.message : 'read'; });
+      if (mounted) setState(() { report = null; importedDevices=null; syntheticReport=false; notice = e is FormatException ? e.message : 'read'; });
     } finally { if (mounted) setState(() => busy = false); }
   }
   Future<void> pick() => analyze(() async {
@@ -126,7 +136,8 @@ class _ToolboxState extends State<Toolbox> {
     return readJsonText(file.openRead(), Analyzer.maxBytes);
   });
   String message(String code) => switch(code) {
-    'ok' => t('Структуру проаналізовано. Це не оцінка справності.', 'Structure analyzed. This is not a health assessment.'),
+    'demo' => t('Синтетичний приклад, не дані реального пристрою.','Synthetic example, not actual device data.'),
+    'ok' => t('Файл прочитано. Дані відображають стан на момент створення звіту.', 'File read. Data describes the report capture, not live status.'),
     'size' => t('Файл перевищує 5 МіБ.', 'File exceeds 5 MiB.'),
     'timeout' => t('Читання файлу перервано: джерело не відповідає.', 'File reading stopped: source did not respond.'),
     'complex' => t('JSON надто складний.', 'JSON is too complex.'),
@@ -220,26 +231,180 @@ class _ToolboxState extends State<Toolbox> {
       SelectableText(LocalAssistant.summary(report!,uk:uk)),
     ],
   ]);
-  Widget overview() => Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[
-    dashboardStatus(),
-    panel(t('Локальний аналіз JSON','Local JSON analysis'),[
-      Text(t('Офлайн. Лише структура, без оцінки стану обладнання.','Offline. Structure only, no equipment health assessment.')),
+  String maintenanceLabel(String name)=>switch(name){
+    'thermalThrottle'=>t('Теплове обмеження','Thermal throttling'),
+    'thermalShutdown'=>t('Теплове вимкнення','Thermal shutdown'),
+    'motorsStuck'=>t('Заклинювання двигунів','Motors stuck'),
+    'powerSupplyThermalThrottle'=>t('Теплове обмеження блока живлення','Power supply thermal throttling'),
+    'powerSupplyThermalShutdown'=>t('Теплове вимкнення блока живлення','Power supply thermal shutdown'),
+    _=>name,
+  };
+  Widget deviceDetails() {
+    final devices=importedDevices;
+    if(devices==null) {
+      return panel(t('Дані обладнання','Device details'),[
+        Text(report==null?t('Імпортуй DebugData з офіційного застосунку Starlink.','Import DebugData from the official Starlink app.'):
+          t('У файлі немає підтримуваних полів термінала або роутера.','No supported dish or router fields found in the file.')),
+      ]);
+    }
+    return Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[
+      Text(t('Імпортований звіт — не поточний стан пристрою.','Imported report — not current device status.')),
+      for(final kind in ['dish','router'])
+        if(devices[kind] is Map) panel(kind=='dish'?t('Термінал Starlink','Starlink dish'):t('Роутер Starlink','Starlink router'),[
+          Text(t('Апаратна ревізія','Hardware revision'),style:const TextStyle(fontWeight:FontWeight.bold)),
+          SelectableText((devices[kind] as Map)['hardwareVersion']?.toString()??'—'),
+          const SizedBox(height:8),
+          Text(t('Версія ПЗ','Software version'),style:const TextStyle(fontWeight:FontWeight.bold)),
+          SelectableText((devices[kind] as Map)['softwareVersion']?.toString()??'—'),
+          const Divider(),
+          Text(t('Повідомлення обладнання у файлі','Equipment alerts in file')),
+          if(((devices[kind] as Map)['maintenanceAlerts'] as Map).isEmpty)
+            Text(t('Немає підтримуваних полів повідомлень.','No supported alert fields.')),
+          for(final e in ((devices[kind] as Map)['maintenanceAlerts'] as Map).entries)
+            ListTile(dense:true,
+              leading:Icon(e.value==true?Icons.warning_amber:Icons.info_outline),
+              title:Text(maintenanceLabel(e.key.toString())),
+              subtitle:Text(e.value==true?DeviceMaintenanceReport.explanation(e.key.toString(),uk:uk):t('Не зафіксовано у звіті','Not reported in file'))),
+        ]),
+    ]);
+  }
+  Widget revisionCatalog()=>panel(t('Довідник ревізій','Revision reference'),[
+    Text(t('Унікальні назви ревізій лише на час сеансу. Це не облік окремих пристроїв.','Distinct revision labels for this session only. This is not an inventory of individual devices.')),
+    OutlinedButton.icon(icon:const Icon(Icons.bookmark_add_outlined),
+      onPressed:busy||syntheticReport||importedDevices==null?null:()=>setState((){
+        final count=revisions.add(importedDevices!);
+        catalogNotice=count==0?'none':'added';
+      }),label:Text(t('Додати ревізії зі звіту','Add revisions from report'))),
+    if(catalogNotice!=null) Text(catalogNotice=='added'?t('Довідник оновлено.','Reference updated.'):t('Немає нових ревізій або досягнуто ліміт.','No new revisions or limit reached.')),
+    if(revisions.entries.isEmpty) Text(t('Довідник порожній.','Reference is empty.')),
+    for(final entry in revisions.entries) ListTile(dense:true,
+      leading:Icon(entry.$1=='dish'?Icons.satellite_alt:Icons.router),
+      title:SelectableText(entry.$2),
+      subtitle:Text(entry.$1=='dish'?t('Термінал','Dish'):t('Роутер','Router')),
+      trailing:IconButton(icon:const Icon(Icons.delete_outline),tooltip:t('Прибрати ревізію','Remove revision'),
+        onPressed:()=>setState((){revisions.remove(entry);catalogNotice=null;}))),
+    TextButton(onPressed:revisions.entries.isEmpty?null:()=>setState((){revisions.clear();catalogNotice=null;}),
+      child:Text(t('Очистити довідник','Clear reference'))),
+  ]);
+  Widget importTools()=>panel(t('Імпорт Starlink DebugData','Import Starlink DebugData'),[
+      Text(t('Локальний перегляд полів діагностичного файлу.','Local view of diagnostic file fields.')),
       const SizedBox(height:12),
       Wrap(spacing:8,runSpacing:8,children:[
         FilledButton.icon(onPressed:busy?null:pick,icon:const Icon(Icons.file_open),label:Text(t('Імпорт JSON','Import JSON'))),
-        OutlinedButton(onPressed:busy?null:()=>analyze(() async=>'{"example":{"a":1,"b":[],"c":null}}'),child:Text(t('Синтетичне демо','Synthetic demo'))),
-        TextButton(onPressed:busy||(report==null&&baseline==null&&notice==null)?null:()=>setState((){report=null;baseline=null;notice=null;}),child:Text(t('Очистити','Clear')))
+        OutlinedButton.icon(onPressed:busy?null:()=>analyze(() async=>
+          (await Clipboard.getData(Clipboard.kTextPlain))?.text),
+          icon:const Icon(Icons.content_paste),label:Text(t('Вставити JSON','Paste JSON'))),
+        OutlinedButton(onPressed:busy?null:()=>analyze(() async=>'{"dish":{"deviceInfo":{"hardwareVersion":"fixture_dish","softwareVersion":"fixture.v1"},"alerts":{"thermalShutdown":true}},"router":{"deviceInfo":{"hardwareVersion":"fixture_router"}}}',demo:true),child:Text(t('Синтетичне демо','Synthetic demo'))),
+        TextButton(onPressed:busy||(report==null&&baseline==null&&notice==null)?null:()=>setState((){report=null;baseline=null;importedDevices=null;baselineDevices=null;notice=null;catalogNotice=null;syntheticReport=false;}),child:Text(t('Очистити','Clear')))
       ]),
       if(busy) const LinearProgressIndicator(),
       if(notice!=null) Text(message(notice!)),
+    ]);
+  String referenceQuery='';
+  Widget toolTile(IconData icon,String title,String subtitle,int target)=>Card.outlined(
+    child:ListTile(leading:Icon(icon,size:28),title:Text(title,style:const TextStyle(fontWeight:FontWeight.w600)),
+      subtitle:Text(subtitle),trailing:const Icon(Icons.chevron_right),
+      onTap:()=>setState(()=>tab=target)));
+  Widget overview()=>Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[
+    panel(t('Інженерний центр','Engineering center'),[
+      Text(t('Локальні інструменти та довідники','Local tools and reference')),
+      if(syntheticReport) Text(t('ДЕМОНСТРАЦІЙНІ ДАНІ','SYNTHETIC DATA')),
+      if(!syntheticReport) Text(t('Немає прямого підключення','No live connection')),
     ]),
-    if(report==null) panel(t('Перші кроки','Getting started'),[
-      Text(t('1. Імпортуй JSON або відкрий синтетичне демо.',
-        '1. Import JSON or open the synthetic demo.')),
-      const SizedBox(height:6),
-      Text(t('2. Переглянь структурний звіт і за потреби збережи його в історії.',
-        '2. Review the structure report and optionally save it to history.')),
+    toolTile(Icons.satellite_alt,t('Термінал','Dish'),t('Апаратна ревізія та версія ПЗ','Hardware revision and software version'),5),
+    toolTile(Icons.router,t('Роутер','Router'),t('Інформація з діагностичного файлу','Information from diagnostic file'),6),
+    toolTile(Icons.warning_amber,t('Повідомлення','Alerts'),t('Офлайн-довідник повідомлень','Offline alert glossary'),2),
+    toolTile(Icons.menu_book_outlined,t('Моделі обладнання','Equipment models'),t('Назви офіційних комплектів','Official kit names'),7),
+    toolTile(Icons.compare_arrows,t('Порівняти звіти','Compare reports'),t('Версії з двох файлів','Versions from two files'),8),
+    toolTile(Icons.description_outlined,t('Технічний звіт','Maintenance report'),t('Перегляд звіту','Report preview'),9),
+    toolTile(Icons.history,t('Переглянути історію','View history'),t('Структурні записи','Structural records'),10),
+  ]);
+  Widget equipmentPage(String kind){
+    final d=importedDevices?[kind];
+    final data=d is Map?d:null;
+    final alerts=data?['maintenanceAlerts'];
+    return Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[
+      panel(kind=='dish'?t('Термінал Starlink','Starlink dish'):t('Роутер Starlink','Starlink router'),[
+        Text(syntheticReport?t('Демонстраційні дані','Synthetic data'):t('Немає прямого підключення','No live connection')),
+        for(final key in DeviceMaintenanceReport.versionFields)
+          ListTile(dense:true,title:Text(DeviceMaintenanceReport.label(key,uk:uk)),
+            subtitle:SelectableText(DeviceMaintenanceReport.value(data?[key],uk:uk))),
+        if(data==null) Text(t('Дані не завантажено. Довідник доступний без імпорту.','No data loaded. Reference is available without import.')),
+        if(alerts is Map) for(final e in alerts.entries)
+          ListTile(dense:true,leading:Icon(e.value==true?Icons.warning_amber:Icons.info_outline),
+            title:Text(maintenanceLabel(e.key.toString())),
+            subtitle:Text(DeviceMaintenanceReport.value(e.value,uk:uk))),
+      ]),
+      toolTile(Icons.swap_horiz,kind=='dish'?t('Роутер','Router'):t('Термінал','Dish'),t('Інший розділ обладнання','Other equipment section'),kind=='dish'?6:5),
+      toolTile(Icons.menu_book_outlined,t('Моделі обладнання','Equipment models'),t('Загальний довідник','General reference'),7),
+      toolTile(Icons.warning_amber,t('Повідомлення','Alerts'),t('Термінологія','Terminology'),2),
+      TextButton(onPressed:()=>setState(()=>tab=0),child:Text(t('На головну','Home'))),
+    ]);
+  }
+  Widget glossary()=>Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[
+    referenceSwitch(false),
+    panel(t('Довідник повідомлень','Alert glossary'),[
+    Text(t('Загальні визначення, не оцінка справності.','General definitions, not a health assessment.')),
+    TextFormField(initialValue:referenceQuery,onChanged:(v)=>setState(()=>referenceQuery=v),decoration:InputDecoration(
+      prefixIcon:const Icon(Icons.search),hintText:t('Пошук за назвою або кодом','Search name or code'))),
+    if(MaintenanceReference.search(referenceQuery).isEmpty) Text(t('Нічого не знайдено','No results')),
+    for(final e in MaintenanceReference.search(referenceQuery)) ListTile(
+      title:Text(uk?e.$2:e.$3),subtitle:Text(e.$1+'\\n'+(uk?e.$4:e.$5))),
+  ])]);
+  String modelQuery='';
+  Widget referenceSwitch(bool modelsSelected)=>Wrap(spacing:8,children:[
+    ChoiceChip(label:Text(t('Повідомлення','Alerts')),selected:!modelsSelected,onSelected:(_)=>setState(()=>tab=2)),
+    ChoiceChip(label:Text(t('Моделі','Models')),selected:modelsSelected,onSelected:(_)=>setState(()=>tab=7)),
+  ]);
+  Widget models()=>Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[
+    referenceSwitch(true),
+    panel(t('Моделі Starlink','Starlink models'),[
+      Text(t('Офлайн-довідник назв та зовнішніх ознак. Не автоматичне визначення ревізії.','Offline kit names and physical identifiers. Not automatic revision identification.')),
+      TextFormField(initialValue:modelQuery,onChanged:(v)=>setState(()=>modelQuery=v),
+        decoration:InputDecoration(prefixIcon:const Icon(Icons.search),hintText:t('Пошук моделі','Find model'))),
+      if(EquipmentModel.search(modelQuery).isEmpty) Text(t('Нічого не знайдено','No results')),
+      for(final model in EquipmentModel.search(modelQuery)) ExpansionTile(
+        key:ValueKey(model.name),
+        leading:const Icon(Icons.satellite_alt),title:Text(model.name),
+        subtitle:Text(model.shapeLabel(uk:uk)),
+        children:[
+          ListTile(dense:true,title:Text(t('Форма','Shape')),subtitle:Text(model.shapeLabel(uk:uk))),
+          ListTile(dense:true,title:Text(t('Моторизований механізм','Motorized mechanism')),subtitle:Text(model.motor?t('Так','Yes'):t('Ні','No'))),
+          ListTile(dense:true,title:Text(t('Роутер у довіднику','Router in reference')),subtitle:Text(model.routerLabel(uk:uk))),
+          if(model.kickstand==true) ListTile(dense:true,title:Text(t('Відкидна підставка','Kickstand')),subtitle:Text(t('Так','Yes'))),
+        ]),
+      const SelectableText(EquipmentModel.source),
     ]),
+    revisionCatalog(),
+  ]);
+  Widget toolsPage()=>Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[
+    importTools(),
+    toolTile(Icons.compare_arrows,t('Порівняти звіти','Compare reports'),t('Два файли','Two files'),8),
+    toolTile(Icons.description_outlined,t('Технічний звіт','Maintenance report'),t('Перегляд та експорт','Preview and export'),9),
+    toolTile(Icons.history,t('Переглянути історію','View history'),t('Локальні записи','Local records'),10),
+  ]);
+  int get navIndex=>switch(tab){0=>0,5||6=>1,2||7=>2,3||8||9||10=>3,4=>4,_=>0};
+  Widget maintenancePanel(){
+    final devices=importedDevices;
+    final preview=devices==null?null:DeviceMaintenanceReport.text(devices,uk:uk);
+    final export=syntheticReport||busy?null:preview;
+    return panel(t('Технічний звіт','Maintenance report'),[
+      if(preview==null) Text(t('Імпортуй підтримуваний діагностичний файл на вкладці «Інструменти».','Import a supported diagnostic file in Tools.')),
+      if(syntheticReport) Text(t('ДЕМОНСТРАЦІЙНІ ДАНІ — експорт вимкнено.','SYNTHETIC DATA — export disabled.')),
+      Text(t('Версії та повідомлення з файлу. Перед поширенням перевір вміст.','Versions and alerts from the file. Review contents before sharing.')),
+      if(preview!=null) SelectableText(preview),
+      Wrap(spacing:8,runSpacing:8,children:[
+        copyButton(t('Копіювати технічний звіт','Copy maintenance report'),export),
+        saveFileButton('txt',export,name:'starlink-maintenance',label:t('Технічний TXT','Maintenance TXT')),
+        if(Platform.isAndroid) saveFileButton('pdf',export,name:'starlink-maintenance',label:t('Технічний PDF','Maintenance PDF')),
+      ]),
+      if(!Platform.isAndroid) Text(t('PDF доступний лише на Android.','PDF is Android-only.')),
+    ]);
+  }
+  Widget structuralTools()=>ExpansionTile(
+    title:Text(t('Додатково: структура JSON','Advanced: JSON structure')),
+    children:[
+      dashboardStatus(),
     if(report!=null) panel(t('Структура','Structure'),[
       Wrap(spacing:18,runSpacing:8,children:[for(final k in ['nodes','keys','depth']) Column(children:[
         Text(report![k].toString(),style:const TextStyle(fontSize:28)),
@@ -251,13 +416,18 @@ class _ToolboxState extends State<Toolbox> {
       SelectableText(Explanation.text(report!,uk:uk)),
       copyButton(t('Копіювати TXT','Copy TXT'),Explanation.text(report!,uk:uk))
     ]),
-    assistantHelp(),
-    quickAccess(),
-  ]);
-  Widget comparison()=>panel(t('Порівняння структури','Structure comparison'),[
+      assistantHelp(),
+    ],
+  );
+  Widget comparison()=>panel(t('Порівняння звітів','Compare reports'),[
     Text(t('Зафіксуйте базу, потім імпортуйте інший файл.','Set the baseline, then import another file.')),
-    FilledButton(onPressed:report==null||busy?null:()=>setState(()=>baseline=report),child:Text(t('Зафіксувати базу','Set baseline'))),
-    OutlinedButton(onPressed:baseline==null?null:()=>setState(()=>baseline=null),child:Text(t('Скинути базу','Reset baseline'))),
+    FilledButton(onPressed:report==null||busy?null:()=>setState((){baseline=report;baselineDevices=importedDevices;}),child:Text(t('Зафіксувати базу','Set baseline'))),
+    OutlinedButton(onPressed:baseline==null?null:()=>setState((){baseline=null;baselineDevices=null;}),child:Text(t('Скинути базу','Reset baseline'))),
+    if(baselineDevices!=null&&importedDevices!=null)...[
+      const Divider(),
+      Text(t('Версії обладнання у двох файлах','Equipment versions in two files'),style:const TextStyle(fontWeight:FontWeight.bold)),
+      SelectableText(DeviceMaintenanceReport.comparison(baselineDevices!,importedDevices!,uk:uk)),
+    ],
     if(baseline!=null&&report!=null)...[
       const Divider(),
       SelectableText(LocalAssistant.comparison(baseline!,report!,uk:uk)),
@@ -267,9 +437,9 @@ class _ToolboxState extends State<Toolbox> {
   ]);
   bool exporting = false;
   static const exportChannel = MethodChannel('ua.payalnik.toolbox/export');
-  Widget saveFileButton(String format, String? value) => Builder(builder:(ctx) =>
+  Widget saveFileButton(String format, String? value,{String name='starlink-toolbox-report',String? label}) => Builder(builder:(ctx) =>
     OutlinedButton.icon(icon:const Icon(Icons.save_alt),
-      label:Text(t('Зберегти файл','Save file')+' '+format.toUpperCase()),
+      label:Text(label??(t('Зберегти файл','Save file')+' '+format.toUpperCase())),
       onPressed:value==null||exporting?null:() async {
         setState(()=>exporting=true);
         String? message;
@@ -277,17 +447,17 @@ class _ToolboxState extends State<Toolbox> {
           final bool? saved;
           if(Platform.isWindows || Platform.isLinux) {
             final destination = await getSaveLocation(
-              suggestedName:'starlink-toolbox-report.'+format,
+              suggestedName:name+'.'+format,
               acceptedTypeGroups:[XTypeGroup(label:format.toUpperCase(),extensions:[format])]);
             if(destination==null) {
               saved=false;
             } else {
-              await XFile.fromData(utf8.encode(value),name:'starlink-toolbox-report.'+format)
+              await XFile.fromData(utf8.encode(value),name:name+'.'+format)
                 .saveTo(destination.path);
               saved=true;
             }
           } else {
-            saved=await exportChannel.invokeMethod<bool>('saveReport',{'format':format,'text':value});
+            saved=await exportChannel.invokeMethod<bool>('saveReport',{'format':format,'text':value,'name':name});
           }
           if(saved==true) message=t('Файл збережено','File saved');
         } catch (_) {
@@ -297,7 +467,11 @@ class _ToolboxState extends State<Toolbox> {
         }
         if(ctx.mounted&&message!=null) ScaffoldMessenger.of(ctx).showSnackBar(SnackBar(content:Text(message)));
       }));
-  Widget reports()=>panel(t('Структурний звіт','Structure report'),[
+  Widget reports()=>Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[
+    maintenancePanel(),
+    revisionCatalog(),
+    structuralTools(),
+    panel(t('Структурний звіт','Structure report'),[
     Text(t('Лише агреговані лічильники; вони також можуть бути чутливими.','Aggregate counts only; these may still be sensitive.')),
     copyButton(t('Копіювати JSON','Copy JSON'),report==null?null:pretty(report)),
     Text(t('Файловий експорт містить лише три лічильники. Обери локальну папку; хмарний провайдер може синхронізувати файл.','File export contains only three counters. Choose a local folder; a cloud provider may sync the file.')),
@@ -308,7 +482,7 @@ class _ToolboxState extends State<Toolbox> {
     ]),
     if(!Platform.isAndroid) Text(t('PDF поки доступний лише на Android.','PDF is currently Android-only.')),
     if(report!=null) SelectableText(pretty(report))
-  ]);
+  ])]);
   Widget historyPanel()=>panel(t('Історія','History'),[
     Text(t('До 30 записів, лише три лічильники. Ручне збереження.','Up to 30 entries, three counts only. Manual save.')),
     if(widget.database!=null) const Text('SQLite'),
@@ -388,7 +562,7 @@ class _ToolboxState extends State<Toolbox> {
     if(persistence.preferencesFailed) Text(t('Запис налаштувань не підтверджено.','Preferences save unconfirmed.')),
     const Divider(),
     Text(t('Конфіденційність','Privacy'),style:const TextStyle(fontWeight:FontWeight.bold)),
-    Text(t('Вихідні JSON-файли не зберігаються у базі історії. Копіювання звітів передає агреговані дані до системного буфера обміну.','Source JSON files are not stored in history. Copying reports sends aggregate data to the system clipboard.')),
+    Text(t('Вихідні JSON-файли не зберігаються у базі історії. Технічні звіти можуть містити імпортовані версії та повідомлення.','Source JSON files are not stored in history. Maintenance reports may contain imported versions and alerts.')),
     Text(t('Локальна SQLite не має окремого шифрування. Android-резервування вимкнено у конфігурації; експортовані файли та системні копії поза контролем програми.','Local SQLite is not separately encrypted. Android backup is disabled in configuration; exported files and system copies are outside app control.')),
     const Divider(),
     moduleChecks(),
@@ -424,7 +598,7 @@ class _ToolboxState extends State<Toolbox> {
           const Text('$appVersion Alpha • ПАЯЛЬНИК TECH 🇺🇦'),
           const SizedBox(height:8),
           Text(t('Незалежний прототип. Не афілійований зі SpaceX.','Independent prototype. Not affiliated with SpaceX.')),
-          Text(t('Лише локальний структурний аналіз JSON.','Local JSON structure analysis only.')),
+          Text(t('Офлайн-перегляд полів діагностичних файлів та структури JSON. Без підключення до обладнання.','Offline diagnostic file field viewer and JSON structure analysis. No device connection.')),
         ])),
         actions:[TextButton(onPressed:()=>Navigator.pop(dialog),child:Text(t('Закрити','Close')))],
       )),
@@ -440,12 +614,12 @@ class _ToolboxState extends State<Toolbox> {
     body:SafeArea(child:Center(child:ConstrainedBox(constraints:const BoxConstraints(maxWidth:900),child:ListView(
       key:ValueKey<int>(tab),
       padding:const EdgeInsets.all(8),children:[const Text('$appVersion ALPHA • ПАЯЛЬНИК TECH',style:TextStyle(fontSize:12)),const SizedBox(height:4),
-      switch(tab){0=>overview(),1=>comparison(),2=>reports(),3=>historyPanel(),_=>settings()}])))),
-    bottomNavigationBar:NavigationBar(height:64,selectedIndex:tab,onDestinationSelected:(i)=>setState(()=>tab=i),destinations:[
+      switch(tab){0=>overview(),5=>equipmentPage('dish'),6=>equipmentPage('router'),2=>glossary(),7=>models(),3=>toolsPage(),8=>comparison(),9=>reports(),10=>historyPanel(),_=>settings()}])))),
+    bottomNavigationBar:NavigationBar(height:64,selectedIndex:navIndex,onDestinationSelected:(i)=>setState(()=>tab=i==1?5:i),destinations:[
       NavigationDestination(icon:const Icon(Icons.dashboard_outlined),label:t('Огляд','Overview')),
-      NavigationDestination(icon:const Icon(Icons.compare_arrows),label:t('Порівняння','Compare')),
-      NavigationDestination(icon:const Icon(Icons.description_outlined),label:t('Звіти','Reports')),
-      NavigationDestination(icon:const Icon(Icons.history),label:t('Історія','History')),
+      NavigationDestination(icon:const Icon(Icons.satellite_alt),label:t('Пристрої','Devices')),
+      NavigationDestination(icon:const Icon(Icons.menu_book_outlined),label:t('Довідник','Reference')),
+      NavigationDestination(icon:const Icon(Icons.build_outlined),label:t('Інструменти','Tools')),
       NavigationDestination(icon:const Icon(Icons.settings_outlined),label:t('Опції','Settings'))
     ])));
 }
