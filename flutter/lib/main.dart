@@ -12,6 +12,7 @@ import 'debugdata_viewer.dart';
 import 'device_maintenance_report.dart';
 import 'revision_catalog.dart';
 import 'maintenance_reference.dart';
+import 'equipment_model.dart';
 import 'app_version.dart';
 import 'explanation.dart';
 import 'history.dart';
@@ -340,20 +341,39 @@ class _ToolboxState extends State<Toolbox> {
       TextButton(onPressed:()=>setState(()=>tab=0),child:Text(t('На головну','Home'))),
     ]);
   }
-  Widget glossary()=>panel(t('Довідник повідомлень','Alert glossary'),[
+  Widget glossary()=>Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[
+    referenceSwitch(false),
+    panel(t('Довідник повідомлень','Alert glossary'),[
     Text(t('Загальні визначення, не оцінка справності.','General definitions, not a health assessment.')),
-    TextField(onChanged:(v)=>setState(()=>referenceQuery=v),decoration:InputDecoration(
+    TextFormField(initialValue:referenceQuery,onChanged:(v)=>setState(()=>referenceQuery=v),decoration:InputDecoration(
       prefixIcon:const Icon(Icons.search),hintText:t('Пошук за назвою або кодом','Search name or code'))),
     if(MaintenanceReference.search(referenceQuery).isEmpty) Text(t('Нічого не знайдено','No results')),
     for(final e in MaintenanceReference.search(referenceQuery)) ListTile(
       title:Text(uk?e.$2:e.$3),subtitle:Text(e.$1+'\\n'+(uk?e.$4:e.$5))),
+  ])]);
+  String modelQuery='';
+  Widget referenceSwitch(bool modelsSelected)=>Wrap(spacing:8,children:[
+    ChoiceChip(label:Text(t('Повідомлення','Alerts')),selected:!modelsSelected,onSelected:(_)=>setState(()=>tab=2)),
+    ChoiceChip(label:Text(t('Моделі','Models')),selected:modelsSelected,onSelected:(_)=>setState(()=>tab=7)),
   ]);
   Widget models()=>Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[
+    referenceSwitch(true),
     panel(t('Моделі Starlink','Starlink models'),[
-      Text(t('Назви комплектів з офіційного довідника. Це не автоматичне визначення ревізії.','Kit names from the official reference. Not automatic revision identification.')),
-      for(final model in ['Standard Circular','Standard Actuated','Standard 4','Standard 4 X','V5','Mini','Enterprise','Performance (Gen 1)','Performance (Gen 2)','Performance (Gen 3)'])
-        ListTile(dense:true,leading:const Icon(Icons.satellite_alt),title:Text(model)),
-      const SelectableText('starlink.com/support/article/61d2f65f-85b8-a5b2-9bad-b3c2f27379d6'),
+      Text(t('Офлайн-довідник назв та зовнішніх ознак. Не автоматичне визначення ревізії.','Offline kit names and physical identifiers. Not automatic revision identification.')),
+      TextFormField(initialValue:modelQuery,onChanged:(v)=>setState(()=>modelQuery=v),
+        decoration:InputDecoration(prefixIcon:const Icon(Icons.search),hintText:t('Пошук моделі','Find model'))),
+      if(EquipmentModel.search(modelQuery).isEmpty) Text(t('Нічого не знайдено','No results')),
+      for(final model in EquipmentModel.search(modelQuery)) ExpansionTile(
+        key:ValueKey(model.name),
+        leading:const Icon(Icons.satellite_alt),title:Text(model.name),
+        subtitle:Text(model.shapeLabel(uk:uk)),
+        children:[
+          ListTile(dense:true,title:Text(t('Форма','Shape')),subtitle:Text(model.shapeLabel(uk:uk))),
+          ListTile(dense:true,title:Text(t('Моторизований механізм','Motorized mechanism')),subtitle:Text(model.motor?t('Так','Yes'):t('Ні','No'))),
+          ListTile(dense:true,title:Text(t('Роутер у довіднику','Router in reference')),subtitle:Text(model.routerLabel(uk:uk))),
+          if(model.kickstand==true) ListTile(dense:true,title:Text(t('Відкидна підставка','Kickstand')),subtitle:Text(t('Так','Yes'))),
+        ]),
+      const SelectableText(EquipmentModel.source),
     ]),
     revisionCatalog(),
   ]);
@@ -369,7 +389,7 @@ class _ToolboxState extends State<Toolbox> {
     final preview=devices==null?null:DeviceMaintenanceReport.text(devices,uk:uk);
     final export=syntheticReport||busy?null:preview;
     return panel(t('Технічний звіт','Maintenance report'),[
-      if(preview==null) Text(t('Імпортуй підтримуваний діагностичний файл на вкладці «Огляд».','Import a supported diagnostic file on Overview.')),
+      if(preview==null) Text(t('Імпортуй підтримуваний діагностичний файл на вкладці «Інструменти».','Import a supported diagnostic file in Tools.')),
       if(syntheticReport) Text(t('ДЕМОНСТРАЦІЙНІ ДАНІ — експорт вимкнено.','SYNTHETIC DATA — export disabled.')),
       Text(t('Версії та повідомлення з файлу. Перед поширенням перевір вміст.','Versions and alerts from the file. Review contents before sharing.')),
       if(preview!=null) SelectableText(preview),
