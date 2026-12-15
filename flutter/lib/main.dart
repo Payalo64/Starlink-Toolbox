@@ -1,0 +1,183 @@
+import 'dart:convert';
+import 'dart:io';
+import 'package:file_picker/file_picker.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter/foundation.dart';
+import 'package:flutter_localizations/flutter_localizations.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+import 'analyzer.dart';
+import 'explanation.dart';
+import 'history.dart';
+
+Future<void> main() async {
+  WidgetsFlutterBinding.ensureInitialized();
+  SharedPreferences? prefs;
+  try { prefs = await SharedPreferences.getInstance(); } catch (_) {}
+  runApp(Toolbox(prefs: prefs));
+}
+class Toolbox extends StatefulWidget {
+  final SharedPreferences? prefs;
+  const Toolbox({super.key, this.prefs});
+  @override State<Toolbox> createState() => _ToolboxState();
+}
+class _ToolboxState extends State<Toolbox> {
+  bool uk = true, dark = true, busy = false, storageFailed = false;
+  int tab = 0;
+  Map<String,dynamic>? report, baseline;
+  final history = <Map<String,int>>[];
+  String? notice;
+  Future<void> writes = Future<void>.value();
+  @override void initState() {
+    super.initState();
+    try {
+      uk = widget.prefs?.getBool('toolbox.uk') ?? true;
+      dark = widget.prefs?.getBool('toolbox.dark') ?? true;
+      history.addAll(HistoryStore.restore(widget.prefs?.getString(HistoryStore.key)));
+    } catch (_) { storageFailed = true; }
+  }
+  String t(String u, String e) => uk ? u : e;
+  String pretty(Object? v) => const JsonEncoder.withIndent('  ').convert(v);
+  void persist({bool preferences = false, bool rows = false}) {
+    final p = widget.prefs;
+    if (p == null) return;
+    final u = uk, d = dark, empty = history.isEmpty;
+    final snapshot = HistoryStore.encode(history);
+    writes = writes.then((_) async {
+      bool ok = true;
+      try {
+        if (preferences) {
+          final a = await p.setBool('toolbox.uk', u);
+          final b = await p.setBool('toolbox.dark', d);
+          ok = a && b;
+        }
+        if (rows) {
+          final a = empty ? await p.remove(HistoryStore.key) : await p.setString(HistoryStore.key, snapshot);
+          ok = a && ok;
+        }
+      } catch (_) { ok = false; }
+      if (mounted) setState(() => storageFailed = !ok);
+    });
+  }
+  void changePreferences({bool? language, bool? theme}) {
+    setState(() { uk = language ?? uk; dark = theme ?? dark; });
+    persist(preferences:true);
+  }
+  Future<void> analyze(Future<String?> Function() load) async {
+    if (busy) return;
+    setState(() { busy = true; notice = null; });
+    try {
+      final source = await load();
+      if (source == null) return;
+      final r = await compute(Analyzer.inspect, source);
+      if (mounted) setState(() { report = r; notice = 'ok'; });
+    } catch (e) {
+      if (mounted) setState(() { report = null; notice = e is FormatException ? e.message : 'read'; });
+    } finally { if (mounted) setState(() => busy = false); }
+  }
+  Future<void> pick() => analyze(() async {
+    final result = await FilePicker.platform.pickFiles(type:FileType.custom, allowedExtensions:['json'], withData:false);
+    if (result == null) return null;
+    final f = result.files.single;
+    if (f.size > Analyzer.maxBytes) throw const FormatException('size');
+    if (f.path == null) throw const FormatException('read');
+    final bytes = <int>[];
+    await for (final chunk in File(f.path!).openRead()) {
+      if (bytes.length + chunk.length > Analyzer.maxBytes) throw const FormatException('size');
+      bytes.addAll(chunk);
+    }
+    try { return utf8.decode(bytes); } on FormatException { throw const FormatException('invalid'); }
+  });
+  String message(String code) => switch(code) {
+    'ok' => t('Структуру проаналізовано. Це не оцінка справності.', 'Structure analyzed. This is not a health assessment.'),
+    'size' => t('Файл перевищує 5 МіБ.', 'File exceeds 5 MiB.'),
+    'complex' => t('JSON надто складний.', 'JSON is too complex.'),
+    'scalar' => t('Очікується об’єкт або масив.', 'Expected an object or array.'),
+    'invalid' => t('Некоректний JSON або UTF-8.', 'Invalid JSON or UTF-8.'),
+    _ => t('Не вдалося прочитати файл.', 'Unable to read file.'),
+  };
+  Widget panel(String heading, List<Widget> children) => Card(child: Padding(padding:const EdgeInsets.all(16),
+    child:Column(crossAxisAlignment:CrossAxisAlignment.stretch, children:[
+      Text(heading,style:const TextStyle(fontSize:18,fontWeight:FontWeight.w600)),
+      const SizedBox(height:12),...children
+    ])));
+  Widget copyButton(String label, String? value) => Builder(builder:(context) => OutlinedButton.icon(
+    icon:const Icon(Icons.copy),label:Text(label),onPressed:value==null?null:() async {
+      bool ok = true;
+      try { await Clipboard.setData(ClipboardData(text:value)); } catch (_) { ok = false; }
+      if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text(ok?t('Скопійовано','Copied'):t('Помилка копіювання','Copy failed'))));
+    }));
+  Widget overview() => Column(children:[
+    panel(t('Локальний аналіз JSON','Local JSON analysis'),[
+      Text(t('Офлайн. Лише структура, без оцінки стану обладнання.','Offline. Structure only, no equipment health assessment.')),
+      const SizedBox(height:12),
+      Wrap(spacing:8,runSpacing:8,children:[
+        FilledButton.icon(onPressed:busy?null:pick,icon:const Icon(Icons.file_open),label:Text(t('Імпорт JSON','Import JSON'))),
+        OutlinedButton(onPressed:busy?null:()=>analyze(() async=>'{"example":{"a":1,"b":[],"c":null}}'),child:Text(t('Синтетичне демо','Synthetic demo'))),
+        TextButton(onPressed:busy?null:()=>setState((){report=null;baseline=null;notice=null;}),child:Text(t('Очистити','Clear')))
+      ]),
+      if(busy) const LinearProgressIndicator(),
+      if(notice!=null) Text(message(notice!)),
+    ]),
+    if(report!=null) panel(t('Структура','Structure'),[
+      Wrap(spacing:18,runSpacing:8,children:[for(final k in ['nodes','keys','depth']) Column(children:[
+        Text(report![k].toString(),style:const TextStyle(fontSize:28)),
+        Text(switch(k){'nodes'=>t('Вузли','Nodes'),'keys'=>t('Ключі','Keys'),_=>t('Глибина','Depth')})
+      ])]),
+      for(final e in (report!['counts'] as Map).entries) ListTile(dense:true,title:Text(e.key.toString()),trailing:Text(e.value.toString()))
+    ]),
+    if(report!=null) panel(t('Локальний помічник','Local assistant'),[
+      SelectableText(Explanation.text(report!,uk:uk)),
+      copyButton(t('Копіювати TXT','Copy TXT'),Explanation.text(report!,uk:uk))
+    ])
+  ]);
+  Widget comparison()=>panel(t('Порівняння структури','Structure comparison'),[
+    Text(t('Зафіксуйте базу, потім імпортуйте інший файл.','Set the baseline, then import another file.')),
+    FilledButton(onPressed:report==null||busy?null:()=>setState(()=>baseline=report),child:Text(t('Зафіксувати базу','Set baseline'))),
+    OutlinedButton(onPressed:baseline==null?null:()=>setState(()=>baseline=null),child:Text(t('Скинути базу','Reset baseline'))),
+    if(baseline!=null&&report!=null) SelectableText(pretty(Analyzer.compare(baseline!,report!)))
+  ]);
+  Widget reports()=>panel(t('Структурний звіт','Structure report'),[
+    Text(t('Лише агреговані лічильники; вони також можуть бути чутливими.','Aggregate counts only; these may still be sensitive.')),
+    copyButton(t('Копіювати JSON','Copy JSON'),report==null?null:pretty(report)),
+    if(report!=null) SelectableText(pretty(report))
+  ]);
+  Widget historyPanel()=>panel(t('Історія','History'),[
+    Text(t('До 30 записів, лише три лічильники. Ручне збереження.','Up to 30 entries, three counts only. Manual save.')),
+    FilledButton(onPressed:report==null||busy?null:(){
+      setState(() {history.insert(0,HistoryStore.summary(report)); if(history.length>30) history.removeLast();});
+      persist(rows:true);
+    },child:Text(t('Зберегти звіт','Save report'))),
+    copyButton(t('Копіювати CSV','Copy CSV'),history.isEmpty?null:['nodes,keys,depth',for(final r in history) [r['nodes'],r['keys'],r['depth']].join(',')].join('\r\n')),
+    TextButton(onPressed:history.isEmpty?null:(){setState(history.clear);persist(rows:true);},child:Text(t('Видалити історію','Clear history'))),
+    for(final entry in history.asMap().entries) ListTile(
+      title:Text(t('Вузли','Nodes')+': '+entry.value['nodes'].toString()),
+      subtitle:Text(t('Ключі','Keys')+': '+entry.value['keys'].toString()+' · '+t('Глибина','Depth')+': '+entry.value['depth'].toString()),
+      trailing:IconButton(icon:const Icon(Icons.delete_outline),tooltip:t('Видалити','Delete'),onPressed:(){setState(()=>history.removeAt(entry.key));persist(rows:true);}))
+  ]);
+  Widget settings()=>panel(t('Налаштування','Settings'),[
+    SwitchListTile(title:Text(t('Українська мова','Ukrainian language')),value:uk,onChanged:(v)=>changePreferences(language:v)),
+    SwitchListTile(title:Text(t('Темна тема','Dark theme')),value:dark,onChanged:(v)=>changePreferences(theme:v)),
+    TextButton(onPressed:()=>changePreferences(language:true,theme:true),child:Text(t('Скинути налаштування','Reset preferences'))),
+    Text(widget.prefs==null||storageFailed?t('Локальний запис недоступний або не підтверджений.','Local storage unavailable or unconfirmed.'):t('Локальне сховище доступне.','Local storage available.')),
+    const Divider(),const Text('STARLINK TOOLBOX 0.7.1 Alpha'),const Text('ПАЯЛЬНИК TECH 🇺🇦'),
+    Text(t('Незалежний прототип. Не афілійований зі SpaceX.','Independent prototype. Not affiliated with SpaceX.'))
+  ]);
+  @override Widget build(BuildContext context)=>MaterialApp(
+    debugShowCheckedModeBanner:false,locale:Locale(uk?'uk':'en'),supportedLocales:const [Locale('uk'),Locale('en')],
+    localizationsDelegates:GlobalMaterialLocalizations.delegates,
+    theme:ThemeData(useMaterial3:true,colorSchemeSeed:const Color(0xff039dcc),brightness:Brightness.light),
+    darkTheme:ThemeData(useMaterial3:true,colorSchemeSeed:const Color(0xff39c9ee),brightness:Brightness.dark),
+    themeMode:dark?ThemeMode.dark:ThemeMode.light,
+    home:Scaffold(appBar:AppBar(title:const Text('STARLINK TOOLBOX'),leading:const Icon(Icons.satellite_alt)),
+    body:SafeArea(child:Center(child:ConstrainedBox(constraints:const BoxConstraints(maxWidth:900),child:ListView(
+      padding:const EdgeInsets.all(12),children:[const Text('0.7.1 ALPHA • ПАЯЛЬНИК TECH'),const SizedBox(height:8),
+      switch(tab){0=>overview(),1=>comparison(),2=>reports(),3=>historyPanel(),_=>settings()}])))),
+    bottomNavigationBar:NavigationBar(selectedIndex:tab,onDestinationSelected:(i)=>setState(()=>tab=i),destinations:[
+      NavigationDestination(icon:const Icon(Icons.dashboard_outlined),label:t('Огляд','Overview')),
+      NavigationDestination(icon:const Icon(Icons.compare_arrows),label:t('Порівняння','Compare')),
+      NavigationDestination(icon:const Icon(Icons.description_outlined),label:t('Звіти','Reports')),
+      NavigationDestination(icon:const Icon(Icons.history),label:t('Історія','History')),
+      NavigationDestination(icon:const Icon(Icons.settings_outlined),label:t('Опції','Settings'))
+    ])));
+}

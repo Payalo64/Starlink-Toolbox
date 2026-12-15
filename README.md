@@ -1,12 +1,11 @@
 # STARLINK TOOLBOX — ПАЯЛЬНИК TECH 🇺🇦
 
-## Alpha 0.7.0 — Web
+Independent offline JSON structure analysis prototype; not affiliated with SpaceX.
 
-Independent offline JSON structure analysis prototype, not affiliated with SpaceX.
-Open [web/index.html](web/index.html) locally in a browser. It is self-contained and requires no network connection.
-Features: structural JSON summaries and comparison, bounded history, rule-based explanations, JSON/CSV/TXT export, print layout, light/dark preferences.
-No device connection, technical health diagnosis, account or activation lookup. Aggregate summaries may still be sensitive.
+- Web 0.7: open [web/index.html](web/index.html) locally, no external connections.
+- Android 0.7.1 alpha: adapted Flutter source, five tabs, UA/EN, local preferences and manually saved summary history, structural JSON comparison and clipboard reports.
+- [Android build instructions](flutter/README.md)
+- [GitHub Actions](../../actions): automated checks and debug APK artifact if the Android workflow succeeds.
 
-The original 0.7 archive contains additional Flutter source and browser tests, not yet imported into this repository.
-TEST-RESULTS.txt records prior local archive testing, not a GitHub Actions run.
-Run `node --test web/smoke.test.cjs` for repository smoke tests.
+No device connectivity, account access, activation checks or equipment health diagnosis. Aggregate summaries may still be sensitive.
+TEST-RESULTS.txt records prior local archive testing, not a new GitHub Actions run. Native build and tests are not confirmed until CI passes.
