@@ -1,3 +1,4 @@
+import 'package:starlink_toolbox/equipment_model.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -104,6 +105,14 @@ void main(){
     expect(find.text('Enterprise'),findsNothing);
     await tester.tap(find.descendant(of:find.byKey(const ValueKey('Standard Circular')),matching:find.text('Standard Circular')));await tester.pumpAndSettle();
     expect(find.text('Моторизований механізм'),findsOneWidget);
+  });
+  testWidgets('offline model comparison opens without imported data',(tester) async {
+    await tester.pumpWidget(const Toolbox());await tester.pumpAndSettle();
+    await tester.tap(find.text('Довідник'));await tester.pumpAndSettle();
+    await tester.tap(find.text('Моделі'));await tester.pumpAndSettle();
+    await tester.tap(find.text('Порівняти моделі'));await tester.pumpAndSettle();
+    expect(find.byType(DropdownButton<EquipmentModel>),findsNWidgets(2));
+    expect(find.text('Порівняння лише наявних довідкових ознак.'),findsOneWidget);
   });
   testWidgets('compact dashboard on narrow screen',(tester) async {
     tester.view.physicalSize=const Size(360,780);
