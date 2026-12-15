@@ -47,3 +47,6 @@ Fix a shared persistence error flag that allowed a successful preference write t
 
 ## Alpha 0.15.0
 Linux desktop build via bootstrap-linux.sh and CI. Store SQLite under absolute XDG_DATA_HOME or HOME/.local/share/payalnik-tech/starlink-toolbox. Linux ZIP artifact contains a tar.gz bundle and checksum. CI checks shared libraries and attempts Xvfb launch with an isolated home and database path. Four path tests. Desktop file export is JSON/TXT/CSV; PDF remains Android-only. CI pending.
+
+## Alpha 0.16.0
+Manual release-draft workflow requires source commit SHA and four matching successful run IDs. It downloads artifacts, validates checksums, assembles versioned assets and creates an unpublished prerelease draft. No overwrite, no automatic public release. Android debug signing and unsigned Windows binaries remain explicit limitations.

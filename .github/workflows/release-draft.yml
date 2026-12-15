@@ -1,0 +1,98 @@
+name: Prepare release draft
+on:
+  workflow_dispatch:
+    inputs:
+      source_sha:
+        description: Full commit SHA of the tested main branch source
+        required: true
+        type: string
+      android_run:
+        description: Successful Android alpha run ID
+        required: true
+        type: string
+      windows_run:
+        description: Successful Windows alpha run ID
+        required: true
+        type: string
+      linux_run:
+        description: Successful Linux alpha run ID
+        required: true
+        type: string
+      web_run:
+        description: Successful Web checks run ID
+        required: true
+        type: string
+permissions:
+  contents: write
+  actions: read
+concurrency:
+  group: release-draft
+  cancel-in-progress: false
+jobs:
+  draft:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    env:
+      GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      SOURCE_SHA: ${{ inputs.source_sha }}
+      ANDROID_RUN: ${{ inputs.android_run }}
+      WINDOWS_RUN: ${{ inputs.windows_run }}
+      LINUX_RUN: ${{ inputs.linux_run }}
+      WEB_RUN: ${{ inputs.web_run }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Validate source and download tested artifacts
+        shell: bash
+        run: |
+          set -euo pipefail
+          [[ "$SOURCE_SHA" =~ ^[0-9a-f]{40}$ ]]
+          git merge-base --is-ancestor "$SOURCE_SHA" HEAD
+          version=$(git show "$SOURCE_SHA:flutter/pubspec.yaml" | sed -nE 's/^version: ([0-9]+\.[0-9]+\.[0-9]+)-alpha\.1\+[0-9]+$/\1/p')
+          [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]
+          echo "VERSION=$version" >> "$GITHUB_ENV"
+          verify_run() {
+            local id="$1" path="$2"
+            [[ "$id" =~ ^[0-9]+$ ]]
+            gh api "repos/$GITHUB_REPOSITORY/actions/runs/$id" |
+              jq -e --arg sha "$SOURCE_SHA" --arg path "$path" '
+                .head_sha == $sha and .head_branch == "main" and
+                .event == "push" and .status == "completed" and
+                .conclusion == "success" and .path == $path' >/dev/null
+          }
+          verify_run "$ANDROID_RUN" .github/workflows/android-check.yml
+          verify_run "$WINDOWS_RUN" .github/workflows/windows-check.yml
+          verify_run "$LINUX_RUN" .github/workflows/linux-check.yml
+          verify_run "$WEB_RUN" .github/workflows/web-check.yml
+          mkdir -p "$RUNNER_TEMP/release-inputs"
+          cd "$RUNNER_TEMP/release-inputs"
+          gh run download "$ANDROID_RUN" --repo "$GITHUB_REPOSITORY" -n "starlink-toolbox-$version-alpha-debug" -D android
+          gh run download "$WINDOWS_RUN" --repo "$GITHUB_REPOSITORY" -n "starlink-toolbox-$version-alpha-windows-x64" -D windows
+          gh run download "$WINDOWS_RUN" --repo "$GITHUB_REPOSITORY" -n "starlink-toolbox-$version-alpha-windows-msi" -D msi
+          gh run download "$LINUX_RUN" --repo "$GITHUB_REPOSITORY" -n "starlink-toolbox-$version-alpha-linux-x64" -D linux
+      - name: Verify checksums and prepare release assets
+        run: |
+          set -euo pipefail
+          python flutter/release/prepare.py "$RUNNER_TEMP/release-inputs" "$RUNNER_TEMP/release-assets" "$VERSION" "$SOURCE_SHA"
+      - name: Create draft prerelease without replacing existing releases
+        run: |
+          set -euo pipefail
+          tag="v$VERSION-alpha.1"
+          if gh release view "$tag" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            echo "Release already exists; refusing to overwrite" >&2
+            exit 1
+          fi
+          notes="$RUNNER_TEMP/release-notes.md"
+          printf '%s\n' \
+            "Experimental offline JSON structure analyzer; not affiliated with SpaceX." \
+            "Commit: $SOURCE_SHA" \
+            "CI: Android $ANDROID_RUN; Windows $WINDOWS_RUN; Linux $LINUX_RUN; Web $WEB_RUN." \
+            "Android APK is debug-signed. Windows MSI and EXE are unsigned. Linux targets Ubuntu 24.04 x64." \
+            "No device connectivity or account access. Physical-device acceptance and MSI upgrade testing remain separate." \
+            "Verify SHA256SUMS.txt before installing. Extract the full Windows ZIP or Linux tar.gz." > "$notes"
+          gh release create "$tag" "$RUNNER_TEMP/release-assets/"* \
+            --repo "$GITHUB_REPOSITORY" --target "$SOURCE_SHA" \
+            --title "STARLINK TOOLBOX $VERSION Alpha" --notes-file "$notes" \
+            --draft --prerelease

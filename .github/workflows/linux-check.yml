@@ -58,15 +58,15 @@ jobs:
           cd "$root"
           find . -type f ! -name SHA256SUMS.txt -print0 | sort -z | xargs -0 sha256sum > "$RUNNER_TEMP/linux-SHA256SUMS.txt"
           cp "$RUNNER_TEMP/linux-SHA256SUMS.txt" SHA256SUMS.txt
-          tar -czf "$RUNNER_TEMP/STARLINK_TOOLBOX_0.15.0_linux_x64.tar.gz" .
+          tar -czf "$RUNNER_TEMP/STARLINK_TOOLBOX_0.16.0_linux_x64.tar.gz" .
           cd "$RUNNER_TEMP"
-          sha256sum STARLINK_TOOLBOX_0.15.0_linux_x64.tar.gz > STARLINK_TOOLBOX_0.15.0_linux_x64.sha256
+          sha256sum STARLINK_TOOLBOX_0.16.0_linux_x64.tar.gz > STARLINK_TOOLBOX_0.16.0_linux_x64.sha256
       - uses: actions/upload-artifact@v4
         with:
-          name: starlink-toolbox-0.15.0-alpha-linux-x64
+          name: starlink-toolbox-0.16.0-alpha-linux-x64
           path: |
-            ${{ runner.temp }}/STARLINK_TOOLBOX_0.15.0_linux_x64.tar.gz
-            ${{ runner.temp }}/STARLINK_TOOLBOX_0.15.0_linux_x64.sha256
+            ${{ runner.temp }}/STARLINK_TOOLBOX_0.16.0_linux_x64.tar.gz
+            ${{ runner.temp }}/STARLINK_TOOLBOX_0.16.0_linux_x64.sha256
           if-no-files-found: error
           retention-days: 14
       - uses: actions/upload-artifact@v4
