@@ -50,7 +50,7 @@ jobs:
           Copy-Item (Join-Path $env:RUNNER_TEMP 'SHA256SUMS.txt') $root
       - uses: actions/upload-artifact@v4
         with:
-          name: starlink-toolbox-0.16.0-alpha-windows-x64
+          name: starlink-toolbox-0.17.0-alpha-windows-x64
           path: ${{ runner.temp }}/toolbox-win/build/windows/x64/runner/Release/
           if-no-files-found: error
           retention-days: 14
@@ -71,16 +71,16 @@ jobs:
           python flutter/windows_installer/test_generate.py
           if ($LASTEXITCODE -ne 0) { throw 'Installer fixture tests failed' }
           $source = Join-Path $out 'Package.wxs'
-          python flutter/windows_installer/generate.py $bundle $source --version 0.16.0
+          python flutter/windows_installer/generate.py $bundle $source --version 0.17.0
           if ($LASTEXITCODE -ne 0) { throw 'MSI source generation failed' }
-          $msi = Join-Path $out 'STARLINK_TOOLBOX_0.16.0_x64.msi'
+          $msi = Join-Path $out 'STARLINK_TOOLBOX_0.17.0_x64.msi'
           & (Join-Path $tools 'wix.exe') build -arch x64 $source -o $msi
           if ($LASTEXITCODE -ne 0 -or !(Test-Path $msi)) { throw 'MSI build failed' }
       - name: Verify clean installation and uninstall
         shell: pwsh
         run: |
           $out = Join-Path $env:RUNNER_TEMP 'toolbox-msi'
-          $msi = Join-Path $out 'STARLINK_TOOLBOX_0.16.0_x64.msi'
+          $msi = Join-Path $out 'STARLINK_TOOLBOX_0.17.0_x64.msi'
           $install = Join-Path $env:ProgramFiles 'PayalnikTech/StarlinkToolbox'
           $exe = Join-Path $install 'starlink_toolbox.exe'
           if (Test-Path $install) { throw 'Test runner install location is not clean' }
@@ -94,12 +94,12 @@ jobs:
           }
           if (Test-Path $exe) { throw 'Executable remains after uninstall' }
           $hash = (Get-FileHash $msi -Algorithm SHA256).Hash.ToLowerInvariant()
-          "$hash  STARLINK_TOOLBOX_0.16.0_x64.msi" | Set-Content (Join-Path $out 'SHA256SUMS.txt') -Encoding ascii
+          "$hash  STARLINK_TOOLBOX_0.17.0_x64.msi" | Set-Content (Join-Path $out 'SHA256SUMS.txt') -Encoding ascii
       - uses: actions/upload-artifact@v4
         with:
-          name: starlink-toolbox-0.16.0-alpha-windows-msi
+          name: starlink-toolbox-0.17.0-alpha-windows-msi
           path: |
-            ${{ runner.temp }}/toolbox-msi/STARLINK_TOOLBOX_0.16.0_x64.msi
+            ${{ runner.temp }}/toolbox-msi/STARLINK_TOOLBOX_0.17.0_x64.msi
             ${{ runner.temp }}/toolbox-msi/SHA256SUMS.txt
           if-no-files-found: error
           retention-days: 14

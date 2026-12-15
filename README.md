@@ -3,7 +3,7 @@
 Independent offline JSON structure analysis prototype; not affiliated with SpaceX.
 
 - Web 0.7: open [web/index.html](web/index.html) locally, no external connections.
-- Android 0.16.0 alpha (CI pending): adapted Flutter source, five tabs, UA/EN, local preferences and manually saved summary history, structural JSON comparison and clipboard reports.
+- Android 0.17.0 alpha (CI pending): adapted Flutter source, five tabs, UA/EN, local preferences and manually saved summary history, structural JSON comparison and clipboard reports.
 - [Android build instructions](flutter/README.md)
 - [GitHub Actions](../../actions): automated checks and debug APK artifact if the Android workflow succeeds.
 
@@ -44,3 +44,6 @@ Confirmed Windows 0.12.0 portable bundle: https://github.com/Payalo64/Starlink-T
 
 ## Alpha 0.16.0 release preparation
 Manual workflow dispatch creates an unpublished prerelease draft only after successful Android, Windows, Linux and Web push runs from the same main-branch commit. It verifies CI file hashes, packages portable Windows ZIP, debug APK, MSI and Linux tar.gz, and adds SHA256SUMS.txt. Review and publish manually. No signing credentials configured. The workflow itself has not yet been executed.
+
+## Alpha 0.17.0 mobile UI and package size
+Compact dashboard and navigation, separate About dialog, two widget tests and Android release-mode ABI split APKs in a separate test artifact. Universal debug artifact is retained for release-draft compatibility. Optimized APKs use generated debug signing, not production signing; actual sizes and compatibility require CI and device checks. User screenshots establish 0.14.0 installation, dashboard and settings, but not persistence, PDF export or full acceptance.

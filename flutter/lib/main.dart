@@ -142,25 +142,30 @@ class _ToolboxState extends State<Toolbox> {
       if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text(ok?t('Скопійовано','Copied'):t('Помилка копіювання','Copy failed'))));
     }));
   Widget dashboardTile(IconData icon, String label, String value, String detail) =>
-    Card.outlined(child:Padding(padding:const EdgeInsets.all(12),child:Column(
+    Card.outlined(margin:const EdgeInsets.all(2),child:Padding(
+      padding:const EdgeInsets.all(9),child:Column(
       crossAxisAlignment:CrossAxisAlignment.start,children:[
-        Icon(icon,size:22),const SizedBox(height:8),Text(label),
-        Text(value,style:const TextStyle(fontSize:22,fontWeight:FontWeight.w600)),
-        const SizedBox(height:4),Text(detail,style:const TextStyle(fontSize:12)),
+        Row(children:[
+          Icon(icon,size:16),const SizedBox(width:5),
+          Expanded(child:Text(label,style:const TextStyle(fontSize:12))),
+        ]),
+        const SizedBox(height:4),
+        Text(value,style:const TextStyle(fontSize:19,fontWeight:FontWeight.w600)),
+        Text(detail,style:const TextStyle(fontSize:11)),
       ])));
   Widget dashboardStatus() => Builder(builder:(context){
     final colors = Theme.of(context).colorScheme;
     final storageOk = (widget.database != null || widget.prefs != null) && !storageFailed && !persistence.historyPending;
     return Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[
-      Card(color:colors.secondaryContainer,child:Padding(padding:const EdgeInsets.all(16),
+      Card(color:colors.secondaryContainer,child:Padding(padding:const EdgeInsets.all(10),
         child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
           Row(children:[Icon(Icons.shield_outlined,color:colors.onSecondaryContainer),
             const SizedBox(width:8),Expanded(child:Text(t('Офлайн-режим','Offline mode'),
-              style:TextStyle(fontSize:18,fontWeight:FontWeight.bold,color:colors.onSecondaryContainer)))]),
+              style:TextStyle(fontSize:15,fontWeight:FontWeight.bold,color:colors.onSecondaryContainer)))]),
           const SizedBox(height:6),
-          Text(t('Аналіз виконується на пристрої. Підключення до обладнання відсутнє.',
-            'Analysis takes place on this device. No equipment connection.'),
-            style:TextStyle(color:colors.onSecondaryContainer)),
+          Text(t('Локальний аналіз. Без підключення до обладнання.',
+            'Local analysis. No equipment connection.'),
+            style:TextStyle(fontSize:12,color:colors.onSecondaryContainer)),
         ]))),
       LayoutBuilder(builder:(ctx,c){
         final tiles = [
@@ -339,8 +344,24 @@ class _ToolboxState extends State<Toolbox> {
     const Divider(),
     Text(t('Конфіденційність','Privacy'),style:const TextStyle(fontWeight:FontWeight.bold)),
     Text(t('Вихідні JSON-файли не зберігаються у базі історії. Копіювання звітів передає агреговані дані до системного буфера обміну.','Source JSON files are not stored in history. Copying reports sends aggregate data to the system clipboard.')),
-    const Divider(),const Text('STARLINK TOOLBOX 0.16.0 Alpha'),const Text('ПАЯЛЬНИК TECH 🇺🇦'),
-    Text(t('Незалежний прототип. Не афілійований зі SpaceX.','Independent prototype. Not affiliated with SpaceX.'))
+    const Divider(),
+    Builder(builder:(ctx)=>ListTile(
+      leading:const Icon(Icons.info_outline),
+      title:Text(t('Про програму','About')),
+      subtitle:const Text('0.17.0 Alpha'),
+      trailing:const Icon(Icons.chevron_right),
+      onTap:()=>showDialog<void>(context:ctx,builder:(dialog)=>AlertDialog(
+        title:const Text('STARLINK TOOLBOX'),
+        content:SingleChildScrollView(child:Column(
+          mainAxisSize:MainAxisSize.min,crossAxisAlignment:CrossAxisAlignment.start,children:[
+          const Text('0.17.0 Alpha • ПАЯЛЬНИК TECH 🇺🇦'),
+          const SizedBox(height:8),
+          Text(t('Незалежний прототип. Не афілійований зі SpaceX.','Independent prototype. Not affiliated with SpaceX.')),
+          Text(t('Лише локальний структурний аналіз JSON.','Local JSON structure analysis only.')),
+        ])),
+        actions:[TextButton(onPressed:()=>Navigator.pop(dialog),child:Text(t('Закрити','Close')))],
+      )),
+    )),
   ]);
   @override Widget build(BuildContext context)=>MaterialApp(
     debugShowCheckedModeBanner:false,locale:Locale(uk?'uk':'en'),supportedLocales:const [Locale('uk'),Locale('en')],
@@ -351,9 +372,9 @@ class _ToolboxState extends State<Toolbox> {
     home:Scaffold(appBar:AppBar(title:const Text('STARLINK TOOLBOX'),leading:const Icon(Icons.satellite_alt)),
     body:SafeArea(child:Center(child:ConstrainedBox(constraints:const BoxConstraints(maxWidth:900),child:ListView(
       key:ValueKey<int>(tab),
-      padding:const EdgeInsets.all(12),children:[const Text('0.16.0 ALPHA • ПАЯЛЬНИК TECH'),const SizedBox(height:8),
+      padding:const EdgeInsets.all(8),children:[const Text('0.17.0 ALPHA • ПАЯЛЬНИК TECH',style:TextStyle(fontSize:12)),const SizedBox(height:4),
       switch(tab){0=>overview(),1=>comparison(),2=>reports(),3=>historyPanel(),_=>settings()}])))),
-    bottomNavigationBar:NavigationBar(selectedIndex:tab,onDestinationSelected:(i)=>setState(()=>tab=i),destinations:[
+    bottomNavigationBar:NavigationBar(height:64,selectedIndex:tab,onDestinationSelected:(i)=>setState(()=>tab=i),destinations:[
       NavigationDestination(icon:const Icon(Icons.dashboard_outlined),label:t('Огляд','Overview')),
       NavigationDestination(icon:const Icon(Icons.compare_arrows),label:t('Порівняння','Compare')),
       NavigationDestination(icon:const Icon(Icons.description_outlined),label:t('Звіти','Reports')),

@@ -53,4 +53,23 @@ void main(){
     await tester.tap(find.text('Скасувати'));await tester.pumpAndSettle();
     expect(find.text('Вузли: 3'),findsOneWidget);
   });
+  testWidgets('about dialog can open and close',(tester) async {
+    await tester.pumpWidget(const Toolbox());await tester.pumpAndSettle();
+    await tester.tap(find.text('Опції'));await tester.pumpAndSettle();
+    final about=find.text('Про програму');
+    await tester.ensureVisible(about);await tester.pumpAndSettle();
+    await tester.tap(about.hitTestable());await tester.pumpAndSettle();
+    expect(find.text('Незалежний прототип. Не афілійований зі SpaceX.'),findsOneWidget);
+    await tester.tap(find.text('Закрити'));await tester.pumpAndSettle();
+    expect(find.byType(AlertDialog),findsNothing);
+  });
+  testWidgets('compact dashboard on narrow screen',(tester) async {
+    tester.view.physicalSize=const Size(360,780);
+    tester.view.devicePixelRatio=1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    await tester.pumpWidget(const Toolbox());await tester.pumpAndSettle();
+    expect(tester.takeException(),isNull);
+    expect(find.text('Імпорт JSON').hitTestable(),findsOneWidget);
+  });
 }

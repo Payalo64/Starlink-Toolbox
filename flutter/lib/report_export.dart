@@ -11,7 +11,7 @@ class ReportExport {
   static String text(Object? report, {required bool uk}) {
     final r = HistoryStore.summary(report);
     return [
-      'STARLINK TOOLBOX — 0.16.0 Alpha',
+      'STARLINK TOOLBOX — 0.17.0 Alpha',
       uk ? 'Структурний звіт JSON' : 'JSON structure report',
       '',
       (uk ? 'Вузли: ' : 'Nodes: ') + r['nodes'].toString(),

@@ -50,3 +50,6 @@ Linux desktop build via bootstrap-linux.sh and CI. Store SQLite under absolute X
 
 ## Alpha 0.16.0
 Manual release-draft workflow requires source commit SHA and four matching successful run IDs. It downloads artifacts, validates checksums, assembles versioned assets and creates an unpublished prerelease draft. No overwrite, no automatic public release. Android debug signing and unsigned Windows binaries remain explicit limitations.
+
+## Alpha 0.17.0
+Compact dashboard, smaller status banner and navigation bar, separate About dialog. Two new widget tests. Android CI additionally builds split release-mode APKs for arm64-v8a, armeabi-v7a and x86_64 using test signing only. Size measurements pending. Debug APK remains the release draft input. Device screenshots of 0.14.0 confirm launch and settings only.
