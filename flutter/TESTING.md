@@ -4,7 +4,8 @@ The application is an independent offline structural JSON analyzer, not a device
 
 ## Automated gate
 - Flutter analyze and unit/widget tests complete successfully.
-- Android debug APK builds and artifact is uploaded.
+- Android debug and all three optimized ABI APKs build; full release lint and permission gate pass.
+- Release integrity regression tests pass; all seven package checksums match.
 
 ## Manual device checks (partial: 0.14.0 screenshots confirm install, launch, dashboard and settings only)
 - Install only the APK from this repository's successful workflow; verify version and source commit.
@@ -22,6 +23,8 @@ The application is an independent offline structural JSON analyzer, not a device
 Do not use real sensitive diagnostic files for testing. Debug builds are not release-signed or suitable for production distribution.
 
 ## Beta exit criteria (not yet satisfied)
+
+Evidence for 0.20.1: JDK 21 lint branch run 49613276771 succeeded; rehearsal run 49614063412 verified seven files and eight package tests. These do not substitute for a new 0.21.0 build or physical device acceptance. Record the actual version, commit, device, operating system, test result and any error for each manual check. Use synthetic fixtures only.
 - [ ] Matching successful Android, Windows, Linux and Web workflows from the release commit; verified file hashes.
 - [ ] Android optimized ABI packages built, permission checks passed, physical arm64 launch and import/export confirmed.
 - [ ] Using fixtures/sample-a.json, verify 4 nodes, 1 key, depth 2; sample-b.json gives 5/1/2; delta +1/0/0.
