@@ -117,4 +117,38 @@ void main(){
     expect(tester.takeException(),isNull);
   });
 
+  testWidgets('corrupt language preference preserves theme and valid history',(tester) async {
+    SharedPreferences.setMockInitialValues({
+      'toolbox.uk':'bad-type','toolbox.dark':false,
+    });
+    final prefs=await SharedPreferences.getInstance();
+    await tester.pumpWidget(Toolbox(prefs:prefs,initialHistory:const [
+      {'nodes':3,'keys':1,'depth':2}
+    ]));
+    await tester.pumpAndSettle();
+    expect(find.text('1/30'),findsOneWidget);
+    expect(tester.widget<MaterialApp>(find.byType(MaterialApp)).themeMode,ThemeMode.light);
+    await tester.tap(find.text('Опції'));
+    await tester.pumpAndSettle();
+    expect(find.text('Збереження налаштувань не підтверджено.'),findsOneWidget);
+    await tester.tap(find.text('Повторити запис налаштувань'));
+    await tester.pumpAndSettle();
+    expect(prefs.getBool('toolbox.uk'),isTrue);
+    expect(prefs.getBool('toolbox.dark'),isFalse);
+    expect(find.text('Збереження налаштувань не підтверджено.'),findsNothing);
+  });
+  testWidgets('corrupt legacy history does not hide valid preferences',(tester) async {
+    SharedPreferences.setMockInitialValues({
+      'toolbox.uk':false,'toolbox.dark':false,
+      'toolbox.structure.history.v1':42,
+    });
+    final prefs=await SharedPreferences.getInstance();
+    await tester.pumpWidget(Toolbox(prefs:prefs));
+    await tester.pumpAndSettle();
+    expect(find.text('Overview'),findsOneWidget);
+    expect(tester.widget<MaterialApp>(find.byType(MaterialApp)).themeMode,ThemeMode.light);
+    expect(find.text('0/30'),findsOneWidget);
+    expect(find.text('Persistence unconfirmed'),findsOneWidget);
+  });
+
 }
