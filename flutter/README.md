@@ -59,3 +59,6 @@ Settings self-check runs synthetic fixtures and an isolated in-memory SQLite rou
 
 ## Alpha 0.19.0
 Privacy hardening: Android backup/transfer exclusions and cleartext restriction, release-mode APK permission inspection, file stream idle timeout and bounded byte buffer. Two Dart tests and one Android XML fixture test. Debug builds may have network permission for tooling; actual merged optimized APK permissions require CI. See PRIVACY.md.
+
+## Alpha 0.20.0
+Bilingual guide, synthetic sample files, documented acceptance gates, Gradle caching and bounded retry for repository HTTP 429. Three guide tests. No claim of beta readiness until acceptance checks are actually complete.

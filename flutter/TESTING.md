@@ -1,4 +1,4 @@
-# Android alpha acceptance checklist
+# Cross-platform alpha acceptance checklist
 
 The application is an independent offline structural JSON analyzer, not a device-control application.
 
@@ -6,7 +6,7 @@ The application is an independent offline structural JSON analyzer, not a device
 - Flutter analyze and unit/widget tests complete successfully.
 - Android debug APK builds and artifact is uploaded.
 
-## Manual device checks (not yet performed)
+## Manual device checks (partial: 0.14.0 screenshots confirm install, launch, dashboard and settings only)
 - Install only the APK from this repository's successful workflow; verify version and source commit.
 - Confirm launcher label and icon appear correctly.
 - Open application with airplane mode enabled.
@@ -20,3 +20,15 @@ The application is an independent offline structural JSON analyzer, not a device
 - Check compact and landscape layouts, accessibility scaling, and system back navigation.
 
 Do not use real sensitive diagnostic files for testing. Debug builds are not release-signed or suitable for production distribution.
+
+## Beta exit criteria (not yet satisfied)
+- [ ] Matching successful Android, Windows, Linux and Web workflows from the release commit; verified file hashes.
+- [ ] Android optimized ABI packages built, permission checks passed, physical arm64 launch and import/export confirmed.
+- [ ] Using fixtures/sample-a.json, verify 4 nodes, 1 key, depth 2; sample-b.json gives 5/1/2; delta +1/0/0.
+- [ ] Malformed fixture rejected, history survives restart, clearing history survives restart.
+- [ ] On-device self-check 6/6; separately test native PDF output and clipboard.
+- [ ] Windows clean install/uninstall CI and interactive launch, update between versions and preservation of user data.
+- [ ] Linux headless smoke and interactive launch on target distribution.
+- [ ] Privacy configuration and optimized APK merged permission gate pass.
+- [ ] Release draft review and signature policy documented; production signing remains unconfigured.
+- [ ] Known limitations and unresolved defects reviewed before declaring beta.

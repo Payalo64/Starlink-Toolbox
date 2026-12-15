@@ -16,6 +16,7 @@ import 'report_export.dart';
 import 'local_assistant.dart';
 import 'persistence_status.dart';
 import 'self_check.dart';
+import 'user_guide.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -390,15 +391,34 @@ class _ToolboxState extends State<Toolbox> {
     moduleChecks(),
     const Divider(),
     Builder(builder:(ctx)=>ListTile(
+      leading:const Icon(Icons.menu_book_outlined),
+      title:Text(t('Посібник користувача','User guide')),
+      trailing:const Icon(Icons.chevron_right),
+      onTap:()=>showDialog<void>(context:ctx,builder:(dialog)=>AlertDialog(
+        title:Text(t('Посібник користувача','User guide')),
+        content:SizedBox(width:460,child:SingleChildScrollView(child:Column(
+          mainAxisSize:MainAxisSize.min,crossAxisAlignment:CrossAxisAlignment.start,
+          children:[
+            for(final section in UserGuide.sections(uk:uk,android:Platform.isAndroid))...[
+              Text(section.$1,style:const TextStyle(fontWeight:FontWeight.bold)),
+              const SizedBox(height:4),Text(section.$2),const SizedBox(height:12),
+            ],
+          ],
+        ))),
+        actions:[TextButton(onPressed:()=>Navigator.pop(dialog),child:Text(t('Закрити','Close')))],
+      )),
+    )),
+    const Divider(),
+    Builder(builder:(ctx)=>ListTile(
       leading:const Icon(Icons.info_outline),
       title:Text(t('Про програму','About')),
-      subtitle:const Text('0.19.0 Alpha'),
+      subtitle:const Text('0.20.0 Alpha'),
       trailing:const Icon(Icons.chevron_right),
       onTap:()=>showDialog<void>(context:ctx,builder:(dialog)=>AlertDialog(
         title:const Text('STARLINK TOOLBOX'),
         content:SingleChildScrollView(child:Column(
           mainAxisSize:MainAxisSize.min,crossAxisAlignment:CrossAxisAlignment.start,children:[
-          const Text('0.19.0 Alpha • ПАЯЛЬНИК TECH 🇺🇦'),
+          const Text('0.20.0 Alpha • ПАЯЛЬНИК TECH 🇺🇦'),
           const SizedBox(height:8),
           Text(t('Незалежний прототип. Не афілійований зі SpaceX.','Independent prototype. Not affiliated with SpaceX.')),
           Text(t('Лише локальний структурний аналіз JSON.','Local JSON structure analysis only.')),
@@ -416,7 +436,7 @@ class _ToolboxState extends State<Toolbox> {
     home:Scaffold(appBar:AppBar(title:const Text('STARLINK TOOLBOX'),leading:const Icon(Icons.satellite_alt)),
     body:SafeArea(child:Center(child:ConstrainedBox(constraints:const BoxConstraints(maxWidth:900),child:ListView(
       key:ValueKey<int>(tab),
-      padding:const EdgeInsets.all(8),children:[const Text('0.19.0 ALPHA • ПАЯЛЬНИК TECH',style:TextStyle(fontSize:12)),const SizedBox(height:4),
+      padding:const EdgeInsets.all(8),children:[const Text('0.20.0 ALPHA • ПАЯЛЬНИК TECH',style:TextStyle(fontSize:12)),const SizedBox(height:4),
       switch(tab){0=>overview(),1=>comparison(),2=>reports(),3=>historyPanel(),_=>settings()}])))),
     bottomNavigationBar:NavigationBar(height:64,selectedIndex:tab,onDestinationSelected:(i)=>setState(()=>tab=i),destinations:[
       NavigationDestination(icon:const Icon(Icons.dashboard_outlined),label:t('Огляд','Overview')),
