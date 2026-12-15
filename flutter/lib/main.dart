@@ -462,6 +462,31 @@ class _ToolboxState extends State<Toolbox> {
         })),
     ],
   ]);
+  String normalizeReference(String value) => value.toLowerCase()
+      .replaceAll(RegExp("[’'ʼ]"),'').replaceAll(RegExp(r'\s+'),' ').trim();
+  bool referenceMatches(String query, List<String> fields) {
+    final words=normalizeReference(query).split(' ').where((word)=>word.isNotEmpty);
+    final text=normalizeReference(fields.join(' '));
+    return words.every(text.contains);
+  }
+  Widget firmwareReference() => panel(t('Довідка про прошивки','Firmware reference'),[
+    Text(t('Програмне забезпечення пристрою та версія мобільного застосунку — різні показники.',
+      'Device firmware and mobile app version are different identifiers.')),
+    ExpansionTile(title:Text(t('Автоматичні оновлення','Automatic updates')),children:[
+      Padding(padding:const EdgeInsets.all(8),child:Text(t(
+        'Виробник зазначає, що оновлення завантажуються та встановлюються автоматично. Цей довідник не визначає доступність конкретної версії.',
+        'The manufacturer describes automatic firmware download and installation. This reference does not determine availability of a particular version.'))),
+      const SelectableText('https://starlink.com/sb/support/article/44b964f6-a538-d7c1-b893-b02822f444b5'),
+    ]),
+    ExpansionTile(title:Text(t('Версія та статус оновлення','Version and update status')),children:[
+      Padding(padding:const EdgeInsets.all(8),child:Text(t(
+        'Перевіряти актуальні дані потрібно в офіційному застосунку або підтримці. Локальний довідник не має доступу до сервера оновлень.',
+        'Consult the official app or support for current information. This offline reference cannot access update servers.'))),
+      const SelectableText('https://starlink.com/us/support/article/5483745b-f8f0-d9c4-4d57-17c35a7c233a'),
+    ]),
+    Text(t('Немає завантаження, встановлення або зміни прошивок.',
+      'No firmware downloading, installation or modification.')),
+  ]);
   String statusQuery = '';
   Widget statusReference() {
     final entries = <(String,String,String,String,String)>[
@@ -475,9 +500,7 @@ class _ToolboxState extends State<Toolbox> {
         'The app reports that it is disconnected.',
         'https://starlink.com/tt/support/article/8c2013d8-844d-75bc-ed2b-2d696a5834ed'),
     ];
-    final query=statusQuery.trim().toLowerCase();
-    final results=entries.where((e)=>query.isEmpty ||
-      [e.$1,e.$2,e.$3,e.$4].any((s)=>s.toLowerCase().contains(query)));
+    final results=entries.where((e)=>referenceMatches(statusQuery,[e.$1,e.$2,e.$3,e.$4]));
     return panel(t('Довідник повідомлень','Status message reference'),[
       Text(t('Ручний пошук публічних повідомлень. Без автоматичної діагностики або підключення.',
         'Manual lookup of public messages. No automatic diagnosis or connection.')),
@@ -507,9 +530,7 @@ class _ToolboxState extends State<Toolbox> {
       ('Mini', 'Компактний комплект', 'Compact kit'),
       ('Performance', 'Окрема серія комплектів Performance', 'Performance kit family'),
     ];
-    final query=referenceQuery.trim().toLowerCase();
-    final results=entries.where((e)=>query.isEmpty ||
-      [e.$1,e.$2,e.$3].any((s)=>s.toLowerCase().contains(query))).toList();
+    final results=entries.where((e)=>referenceMatches(referenceQuery,[e.$1,e.$2,e.$3])).toList();
     return panel(t('Довідник обладнання','Equipment reference'),[
       Text(t('Каталог сімейств. Не визначає модель, ревізію або активацію автоматично.',
         'Family catalog. Does not automatically identify model, revision or activation.')),
@@ -576,7 +597,7 @@ class _ToolboxState extends State<Toolbox> {
           const Text('$appVersion Alpha • ПАЯЛЬНИК TECH 🇺🇦'),
           const SizedBox(height:8),
           Text(t('Незалежний прототип. Не афілійований зі SpaceX.','Independent prototype. Not affiliated with SpaceX.')),
-          Text(t('Лише локальний структурний аналіз JSON.','Local JSON structure analysis only.')),
+          Text(t('Локальний аналіз JSON та офлайн-довідники.','Local JSON analysis and offline references.')),
         ])),
         actions:[TextButton(onPressed:()=>Navigator.pop(dialog),child:Text(t('Закрити','Close')))],
       )),
@@ -592,7 +613,7 @@ class _ToolboxState extends State<Toolbox> {
     body:SafeArea(child:Center(child:ConstrainedBox(constraints:const BoxConstraints(maxWidth:900),child:ListView(
       key:ValueKey<int>(tab),
       padding:const EdgeInsets.all(8),children:[const Text('$appVersion ALPHA • ПАЯЛЬНИК TECH',style:TextStyle(fontSize:12)),const SizedBox(height:4),
-      switch(tab){0=>overview(),1=>comparison(),2=>reports(),3=>historyPanel(),4=>settings(),_=>Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[equipmentReference(),statusReference()])}])))),
+      switch(tab){0=>overview(),1=>comparison(),2=>reports(),3=>historyPanel(),4=>settings(),_=>Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[equipmentReference(),statusReference(),firmwareReference()])}])))),
     bottomNavigationBar:NavigationBar(height:64,selectedIndex:tab,onDestinationSelected:(i)=>setState(()=>tab=i),destinations:[
       NavigationDestination(icon:const Icon(Icons.dashboard_outlined),label:t('Огляд','Overview')),
       NavigationDestination(icon:const Icon(Icons.compare_arrows),label:t('Порівняння','Compare')),
