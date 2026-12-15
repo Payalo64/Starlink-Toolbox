@@ -35,3 +35,6 @@ Android document picker export of three-counter summaries as JSON, TXT and PDF, 
 
 ## Alpha 0.11.0
 Rule-based local assistant with selectable help topics, aggregate summaries and comparison explanations. It is not a generative AI system. Six unit tests added. Android CI pending.
+
+## Alpha 0.12.0
+Windows x64 bootstrap and CI, per-user SQLite in LOCALAPPDATA/PayalnikTech/StarlinkToolbox, native desktop save dialog for JSON/TXT/CSV. Android PDF export unchanged. From PowerShell with Flutter and Visual Studio desktop C++ tools: `./flutter/bootstrap-windows.ps1 -Destination C:/temp/toolbox-win`, then `flutter build windows --release` in the generated project. Keep the entire output directory. CI and desktop launch pending.

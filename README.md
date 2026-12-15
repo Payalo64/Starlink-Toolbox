@@ -3,7 +3,7 @@
 Independent offline JSON structure analysis prototype; not affiliated with SpaceX.
 
 - Web 0.7: open [web/index.html](web/index.html) locally, no external connections.
-- Android 0.11.0 alpha (CI pending): adapted Flutter source, five tabs, UA/EN, local preferences and manually saved summary history, structural JSON comparison and clipboard reports.
+- Android 0.12.0 alpha (CI pending): adapted Flutter source, five tabs, UA/EN, local preferences and manually saved summary history, structural JSON comparison and clipboard reports.
 - [Android build instructions](flutter/README.md)
 - [GitHub Actions](../../actions): automated checks and debug APK artifact if the Android workflow succeeds.
 
@@ -27,3 +27,6 @@ Alpha 0.9.0 introduces SQLite for aggregate report history (30 records), transac
 Alpha 0.10.0 introduces local file export via Android's system document picker: JSON/TXT/PDF summary and CSV history. Only three aggregate counters are written, and there is no new storage permission. Native file saving and PDF rendering require device testing; CI pending.
 
 Alpha 0.11.0 adds a deterministic local assistant: definitions, three-counter explanations, signed comparison differences and explicit limitations. No AI model, external API or equipment-health inference. Six Dart tests added; CI pending.
+
+## Windows 0.12.0 alpha
+Windows x64 Flutter build with local SQLite FFI, system file dialogs and JSON/TXT/CSV exports. PDF remains Android-only. CI generates an unsigned release-mode executable plus DLLs, assets, and checksums; extract the whole ZIP, not just EXE. Visual C++ runtime may be required. No MSI or confirmed Windows execution yet. CI pending.

@@ -1,0 +1,56 @@
+name: Windows alpha
+on:
+  push:
+    paths:
+      - 'flutter/**'
+      - '.github/workflows/windows-check.yml'
+  pull_request:
+    paths:
+      - 'flutter/**'
+      - '.github/workflows/windows-check.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          flutter-version: '3.50.3'
+      - name: Prepare and test
+        shell: pwsh
+        run: |
+          flutter config --enable-windows-desktop
+          if ($LASTEXITCODE -ne 0) { throw 'Desktop configuration failed' }
+          & ./flutter/bootstrap-windows.ps1 -Destination "$env:RUNNER_TEMP/toolbox-win"
+      - name: Build Windows release bundle
+        shell: pwsh
+        working-directory: ${{ runner.temp }}/toolbox-win
+        run: |
+          flutter build windows --release
+          if ($LASTEXITCODE -ne 0) { throw 'Build failed' }
+      - name: Verify and package bundle
+        shell: pwsh
+        run: |
+          $root = Join-Path $env:RUNNER_TEMP 'toolbox-win/build/windows/x64/runner/Release'
+          $exe = Join-Path $root 'starlink_toolbox.exe'
+          foreach ($file in @($exe, (Join-Path $root 'flutter_windows.dll'), (Join-Path $root 'data/flutter_assets'))) {
+            if (!(Test-Path $file)) { throw "Missing runtime component: $file" }
+          }
+          $info = @("Commit: $env:GITHUB_SHA", "Run: $env:GITHUB_RUN_ID", "Windows x64 release-mode build, unsigned")
+          $info | Set-Content (Join-Path $root 'BUILD-INFO.txt') -Encoding utf8
+          Get-ChildItem $root -File -Recurse | ForEach-Object {
+            $rel = [IO.Path]::GetRelativePath($root, $_.FullName).Replace('\','/')
+            "$((Get-FileHash $_.FullName -Algorithm SHA256).Hash.ToLowerInvariant())  $rel"
+          } | Set-Content (Join-Path $env:RUNNER_TEMP 'SHA256SUMS.txt') -Encoding utf8
+          Copy-Item (Join-Path $env:RUNNER_TEMP 'SHA256SUMS.txt') $root
+      - uses: actions/upload-artifact@v4
+        with:
+          name: starlink-toolbox-0.12.0-alpha-windows-x64
+          path: ${{ runner.temp }}/toolbox-win/build/windows/x64/runner/Release/
+          if-no-files-found: error
+          retention-days: 14
