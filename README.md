@@ -3,7 +3,7 @@
 Independent offline JSON structure analysis prototype; not affiliated with SpaceX.
 
 - Web 0.7: open [web/index.html](web/index.html) locally, no external connections.
-- Android 0.20.0 alpha (CI pending): adapted Flutter source, five tabs, UA/EN, local preferences and manually saved summary history, structural JSON comparison and clipboard reports.
+- Android 0.20.1 alpha: adapted Flutter source, five tabs, UA/EN, local preferences and manually saved summary history, structural JSON comparison and clipboard reports.
 - [Android build instructions](flutter/README.md)
 - [GitHub Actions](../../actions): automated checks and debug APK artifact if the Android workflow succeeds.
 
@@ -56,3 +56,10 @@ Explicit Android backup and cleartext configuration, Android 12+ backup exclusio
 
 ## Alpha 0.20.0
 Bilingual in-app guide, [Ukrainian user manual](flutter/USER-GUIDE-UA.md), synthetic fixtures and [beta acceptance checklist](flutter/TESTING.md). Android build now uses Gradle cache and bounded retries for HTTP 429 only (0.18.0 failure was dependency rate limiting, not a test failure). Three guide tests added. Release approval still pending.
+
+## Alpha 0.20.1 fixes
+- Android CI: 0.17.0, 0.19.0 and 0.20.0 failed in the optimized release build because Android lint crashed on file_selector_android (`lintVitalAnalyzeRelease`, NoSuchMethodError); only 0.18.0 was HTTP 429. Tests and the debug APK had passed. `lintVital*` tasks are now disabled in the generated project.
+- Version comes from pubspec.yaml in CI and from one Dart constant in the app.
+- Web: printing keeps the report until the browser reports `afterprint` (mobile browsers may return from `print()` early); clearing history needs confirmation and is disabled when history is empty.
+- Flutter: no permanently disabled retry button when the database failed to open; Copy CSV matches the CSV file.
+

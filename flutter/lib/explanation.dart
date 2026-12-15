@@ -1,10 +1,12 @@
+import 'app_version.dart';
+
 class Explanation {
   static String text(Map<String, dynamic> r, {required bool uk}) {
     if (r['scope'] != 'structure-only') throw const FormatException('scope');
     String t(String u, String e) => uk ? u : e;
     final q = r['quality'] as Map;
     final lines = <String>[
-      'STARLINK TOOLBOX — 0.20.0 Alpha',
+      'STARLINK TOOLBOX — $appVersion Alpha',
       t('Структурний звіт JSON', 'JSON structure report'), '',
       t('Вузли', 'Nodes') + ': ' + r['nodes'].toString(),
       t('Ключі', 'Keys') + ': ' + r['keys'].toString(),

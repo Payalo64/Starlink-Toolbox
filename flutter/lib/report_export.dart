@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'app_version.dart';
 import 'history.dart';
 
 /// File exports use a strict allowlist of three aggregate counters.
@@ -11,7 +12,7 @@ class ReportExport {
   static String text(Object? report, {required bool uk}) {
     final r = HistoryStore.summary(report);
     return [
-      'STARLINK TOOLBOX — 0.20.0 Alpha',
+      'STARLINK TOOLBOX — $appVersion Alpha',
       uk ? 'Структурний звіт JSON' : 'JSON structure report',
       '',
       (uk ? 'Вузли: ' : 'Nodes: ') + r['nodes'].toString(),

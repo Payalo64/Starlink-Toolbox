@@ -1,4 +1,4 @@
-# Privacy and security scope — 0.19.0 Alpha
+# Privacy and security scope — 0.20.1 Alpha (introduced in 0.19.0)
 
 - Offline structure analysis, no network feature, account access or hardware connection.
 - Imported files are selected explicitly using OS file pickers. The app does not store original source JSON in its report database. Source data may remain with the file provider or in process memory.

@@ -1,4 +1,6 @@
-# Android 0.7.3 Alpha
+# Flutter alpha (Android, Windows, Linux)
+
+Current version: see `version` in pubspec.yaml and `lib/app_version.dart`. Sections below are the change history, oldest first.
 
 Adapted Flutter source from the offline 0.7 prototype. The UI has been simplified for the first build; structural analysis, comparison, manually saved summary history, local preferences, and clipboard exports are retained. No network connection or hardware APIs.
 
@@ -62,3 +64,7 @@ Privacy hardening: Android backup/transfer exclusions and cleartext restriction,
 
 ## Alpha 0.20.0
 Bilingual guide, synthetic sample files, documented acceptance gates, Gradle caching and bounded retry for repository HTTP 429. Three guide tests. No claim of beta readiness until acceptance checks are actually complete.
+
+## Alpha 0.20.1
+Android CI had failed since 0.17.0 (except 0.18.0, which hit HTTP 429): the debug APK and all tests succeeded, but the optimized release build stopped in `:file_selector_android:lintVitalAnalyzeRelease` because Android lint crashed with NoSuchMethodError while parsing the plugin's FileUtils.java. This is a lint defect, not an application error. Bootstrap now disables only `lintVital*` tasks in the generated project (`android_build/lint_workaround.py`, three Python tests). Version is read from pubspec.yaml by all CI workflows and shown in the app from `lib/app_version.dart`; a Dart test checks they match. History retry is shown only when the database is open; otherwise the app explains that history is session-only until restart. Copy CSV uses the same validated export as the CSV file.
+

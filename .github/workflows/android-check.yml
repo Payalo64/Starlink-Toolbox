@@ -17,6 +17,12 @@ jobs:
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
+      - name: Read version from pubspec
+        shell: bash
+        run: |
+          v=$(tr -d '\r' < flutter/pubspec.yaml | sed -nE 's/^version: ([0-9]+\.[0-9]+\.[0-9]+)-alpha\.1\+[0-9]+$/\1/p')
+          [[ "$v" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo 'Cannot read version' >&2; exit 1; }
+          echo "VERSION=$v" >> "$GITHUB_ENV"
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
@@ -38,7 +44,7 @@ jobs:
           printf 'Commit: %s\nRun: %s\nBuild: debug, not release-signed\n' "$GITHUB_SHA" "$GITHUB_RUN_ID" > BUILD-INFO.txt
       - uses: actions/upload-artifact@v4
         with:
-          name: starlink-toolbox-0.20.0-alpha-debug
+          name: starlink-toolbox-${{ env.VERSION }}-alpha-debug
           path: |
             ${{ runner.temp }}/toolbox/build/app/outputs/flutter-apk/app-debug.apk
             ${{ runner.temp }}/toolbox/build/app/outputs/flutter-apk/SHA256SUMS.txt
@@ -73,7 +79,7 @@ jobs:
           ls -lh *.apk
       - uses: actions/upload-artifact@v4
         with:
-          name: starlink-toolbox-0.20.0-alpha-optimized-test-apks
+          name: starlink-toolbox-${{ env.VERSION }}-alpha-optimized-test-apks
           path: ${{ runner.temp }}/optimized-apks/
           if-no-files-found: error
           retention-days: 14

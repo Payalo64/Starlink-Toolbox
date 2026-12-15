@@ -8,6 +8,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'analyzer.dart';
+import 'app_version.dart';
 import 'explanation.dart';
 import 'history.dart';
 import 'report_database.dart';
@@ -314,15 +315,17 @@ class _ToolboxState extends State<Toolbox> {
     if(persistence.historyPending) Text(t('Запис історії триває…','Saving history…')),
     if(storageFailed) ...[
       Text(t('Збереження не підтверджено. Перевір сховище.','Persistence unconfirmed. Check storage.')),
-      OutlinedButton(onPressed:persistence.historyPending||widget.database==null?null:()=>persist(rows:true),
-        child:Text(t('Повторити запис','Retry saving'))),
+      if(widget.database!=null) OutlinedButton(onPressed:persistence.historyPending?null:()=>persist(rows:true),
+        child:Text(t('Повторити запис','Retry saving')))
+      else Text(t('База історії не відкрилась. Записи діють лише до закриття програми; перезапусти її, щоб повторити спробу.',
+        'History database did not open. Records last only until the app closes; restart it to try again.')),
     ],
     FilledButton(onPressed:report==null||busy?null:(){
       setState(() {history.insert(0,HistoryStore.summary(report)); if(history.length>30) history.removeLast();});
       persist(rows:true);
     },child:Text(t('Зберегти звіт','Save report'))),
     saveFileButton('csv',history.isEmpty?null:ReportExport.csv(history)),
-    copyButton(t('Копіювати CSV','Copy CSV'),history.isEmpty?null:['nodes,keys,depth',for(final r in history) [r['nodes'],r['keys'],r['depth']].join(',')].join('\r\n')),
+    copyButton(t('Копіювати CSV','Copy CSV'),history.isEmpty?null:ReportExport.csv(history)),
     Builder(builder:(dialogContext)=>TextButton(onPressed:history.isEmpty?null:() async {
       final confirmed = await showDialog<bool>(context:dialogContext,builder:(ctx)=>AlertDialog(
         title:Text(t('Очистити історію?','Clear history?')),
@@ -412,13 +415,13 @@ class _ToolboxState extends State<Toolbox> {
     Builder(builder:(ctx)=>ListTile(
       leading:const Icon(Icons.info_outline),
       title:Text(t('Про програму','About')),
-      subtitle:const Text('0.20.0 Alpha'),
+      subtitle:const Text('$appVersion Alpha'),
       trailing:const Icon(Icons.chevron_right),
       onTap:()=>showDialog<void>(context:ctx,builder:(dialog)=>AlertDialog(
         title:const Text('STARLINK TOOLBOX'),
         content:SingleChildScrollView(child:Column(
           mainAxisSize:MainAxisSize.min,crossAxisAlignment:CrossAxisAlignment.start,children:[
-          const Text('0.20.0 Alpha • ПАЯЛЬНИК TECH 🇺🇦'),
+          const Text('$appVersion Alpha • ПАЯЛЬНИК TECH 🇺🇦'),
           const SizedBox(height:8),
           Text(t('Незалежний прототип. Не афілійований зі SpaceX.','Independent prototype. Not affiliated with SpaceX.')),
           Text(t('Лише локальний структурний аналіз JSON.','Local JSON structure analysis only.')),
@@ -436,7 +439,7 @@ class _ToolboxState extends State<Toolbox> {
     home:Scaffold(appBar:AppBar(title:const Text('STARLINK TOOLBOX'),leading:const Icon(Icons.satellite_alt)),
     body:SafeArea(child:Center(child:ConstrainedBox(constraints:const BoxConstraints(maxWidth:900),child:ListView(
       key:ValueKey<int>(tab),
-      padding:const EdgeInsets.all(8),children:[const Text('0.20.0 ALPHA • ПАЯЛЬНИК TECH',style:TextStyle(fontSize:12)),const SizedBox(height:4),
+      padding:const EdgeInsets.all(8),children:[const Text('$appVersion ALPHA • ПАЯЛЬНИК TECH',style:TextStyle(fontSize:12)),const SizedBox(height:4),
       switch(tab){0=>overview(),1=>comparison(),2=>reports(),3=>historyPanel(),_=>settings()}])))),
     bottomNavigationBar:NavigationBar(height:64,selectedIndex:tab,onDestinationSelected:(i)=>setState(()=>tab=i),destinations:[
       NavigationDestination(icon:const Icon(Icons.dashboard_outlined),label:t('Огляд','Overview')),
