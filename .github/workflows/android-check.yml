@@ -24,6 +24,7 @@ jobs:
       - uses: subosito/flutter-action@v2
         with:
           channel: stable
+          flutter-version: '3.50.3'
       - run: flutter --version
       - run: bash flutter/bootstrap.sh "$RUNNER_TEMP/toolbox"
       - name: Build debug APK
@@ -31,7 +32,7 @@ jobs:
         run: flutter build apk --debug
       - uses: actions/upload-artifact@v4
         with:
-          name: starlink-toolbox-0.7.1-alpha-debug
+          name: starlink-toolbox-0.7.2-alpha-debug
           path: ${{ runner.temp }}/toolbox/build/app/outputs/flutter-apk/app-debug.apk
           if-no-files-found: error
           retention-days: 14

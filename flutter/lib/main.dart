@@ -76,7 +76,7 @@ class _ToolboxState extends State<Toolbox> {
     } finally { if (mounted) setState(() => busy = false); }
   }
   Future<void> pick() => analyze(() async {
-    final result = await FilePicker.platform.pickFiles(type:FileType.custom, allowedExtensions:['json'], withData:false);
+    final result = await FilePicker.pickFiles(type:FileType.custom, allowedExtensions:['json'], withData:false);
     if (result == null) return null;
     final f = result.files.single;
     if (f.size > Analyzer.maxBytes) throw const FormatException('size');
@@ -160,7 +160,7 @@ class _ToolboxState extends State<Toolbox> {
     SwitchListTile(title:Text(t('Темна тема','Dark theme')),value:dark,onChanged:(v)=>changePreferences(theme:v)),
     TextButton(onPressed:()=>changePreferences(language:true,theme:true),child:Text(t('Скинути налаштування','Reset preferences'))),
     Text(widget.prefs==null||storageFailed?t('Локальний запис недоступний або не підтверджений.','Local storage unavailable or unconfirmed.'):t('Локальне сховище доступне.','Local storage available.')),
-    const Divider(),const Text('STARLINK TOOLBOX 0.7.1 Alpha'),const Text('ПАЯЛЬНИК TECH 🇺🇦'),
+    const Divider(),const Text('STARLINK TOOLBOX 0.7.2 Alpha'),const Text('ПАЯЛЬНИК TECH 🇺🇦'),
     Text(t('Незалежний прототип. Не афілійований зі SpaceX.','Independent prototype. Not affiliated with SpaceX.'))
   ]);
   @override Widget build(BuildContext context)=>MaterialApp(
@@ -171,7 +171,7 @@ class _ToolboxState extends State<Toolbox> {
     themeMode:dark?ThemeMode.dark:ThemeMode.light,
     home:Scaffold(appBar:AppBar(title:const Text('STARLINK TOOLBOX'),leading:const Icon(Icons.satellite_alt)),
     body:SafeArea(child:Center(child:ConstrainedBox(constraints:const BoxConstraints(maxWidth:900),child:ListView(
-      padding:const EdgeInsets.all(12),children:[const Text('0.7.1 ALPHA • ПАЯЛЬНИК TECH'),const SizedBox(height:8),
+      padding:const EdgeInsets.all(12),children:[const Text('0.7.2 ALPHA • ПАЯЛЬНИК TECH'),const SizedBox(height:8),
       switch(tab){0=>overview(),1=>comparison(),2=>reports(),3=>historyPanel(),_=>settings()}])))),
     bottomNavigationBar:NavigationBar(selectedIndex:tab,onDestinationSelected:(i)=>setState(()=>tab=i),destinations:[
       NavigationDestination(icon:const Icon(Icons.dashboard_outlined),label:t('Огляд','Overview')),

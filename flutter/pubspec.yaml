@@ -1,5 +1,5 @@
 name: starlink_toolbox
-version: 0.7.1-alpha.1+8
+version: 0.7.2-alpha.1+9
 publish_to: none
 environment:
   sdk: '>=3.4.0 <4.0.0'
@@ -8,7 +8,7 @@ dependencies:
     sdk: flutter
   flutter_localizations:
     sdk: flutter
-  file_picker: ^8.1.7
+  file_picker: 11.0.3
   shared_preferences: ^2.3.3
 dev_dependencies:
   flutter_test:
