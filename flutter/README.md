@@ -10,4 +10,7 @@ GitHub Actions runs analyzer and tests before building. Native execution and rea
 First Android run failed in file_picker:checkDebugAarMetadata: old picker uses compileSdk 34, lifecycle plugin requires 36+. Upgraded picker to 11.0.3, migrated to its static API, and pinned the Flutter version observed in the first run. CI resolved the SDK metadata conflict but failed to compile GeneratedPluginRegistrant.java because FilePickerPlugin could not be found. No changes to hardware support.
 
 ## Build fix 0.7.3
-Replace file_picker with flutter.dev file_selector 1.1.0 and XFile streaming API. Keep strict UTF-8 and the 5 MiB limit. Add five stream-input tests. Await Android CI validation.
+Replace file_picker with flutter.dev file_selector 1.1.0 and XFile streaming API. Keep strict UTF-8 and the 5 MiB limit. Add five stream-input tests. Android CI run 49588535226 passed all 24 tests and built the APK.
+
+## Alpha 0.8.0
+Adds confirmation before clearing history, localized structure labels and privacy guidance. CI packages SHA256SUMS.txt and BUILD-INFO.txt with the APK. Await CI and physical-device testing.

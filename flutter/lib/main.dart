@@ -118,7 +118,7 @@ class _ToolboxState extends State<Toolbox> {
         Text(report![k].toString(),style:const TextStyle(fontSize:28)),
         Text(switch(k){'nodes'=>t('Вузли','Nodes'),'keys'=>t('Ключі','Keys'),_=>t('Глибина','Depth')})
       ])]),
-      for(final e in (report!['counts'] as Map).entries) ListTile(dense:true,title:Text(e.key.toString()),trailing:Text(e.value.toString()))
+      for(final e in (report!['counts'] as Map).entries) ListTile(dense:true,title:Text(switch(e.key){'object'=>t('Об’єкти','Objects'),'array'=>t('Масиви','Arrays'),'string'=>t('Рядки','Strings'),'number'=>t('Числа','Numbers'),'boolean'=>t('Логічні значення','Booleans'),'null'=>t('Null-значення','Null values'),_=>e.key.toString()}),trailing:Text(e.value.toString()))
     ]),
     if(report!=null) panel(t('Локальний помічник','Local assistant'),[
       SelectableText(Explanation.text(report!,uk:uk)),
@@ -143,7 +143,16 @@ class _ToolboxState extends State<Toolbox> {
       persist(rows:true);
     },child:Text(t('Зберегти звіт','Save report'))),
     copyButton(t('Копіювати CSV','Copy CSV'),history.isEmpty?null:['nodes,keys,depth',for(final r in history) [r['nodes'],r['keys'],r['depth']].join(',')].join('\r\n')),
-    TextButton(onPressed:history.isEmpty?null:(){setState(history.clear);persist(rows:true);},child:Text(t('Видалити історію','Clear history'))),
+    Builder(builder:(dialogContext)=>TextButton(onPressed:history.isEmpty?null:() async {
+      final confirmed = await showDialog<bool>(context:dialogContext,builder:(ctx)=>AlertDialog(
+        title:Text(t('Очистити історію?','Clear history?')),
+        content:Text(t('Усі збережені структурні звіти буде видалено.','All saved structure reports will be deleted.')),
+        actions:[
+          TextButton(onPressed:()=>Navigator.pop(ctx,false),child:Text(t('Скасувати','Cancel'))),
+          FilledButton(onPressed:()=>Navigator.pop(ctx,true),child:Text(t('Видалити','Delete')))
+        ]));
+      if(confirmed==true && mounted){setState(history.clear);persist(rows:true);}
+    },child:Text(t('Видалити історію','Clear history')))),
     for(final entry in history.asMap().entries) ListTile(
       title:Text(t('Вузли','Nodes')+': '+entry.value['nodes'].toString()),
       subtitle:Text(t('Ключі','Keys')+': '+entry.value['keys'].toString()+' · '+t('Глибина','Depth')+': '+entry.value['depth'].toString()),
@@ -154,7 +163,10 @@ class _ToolboxState extends State<Toolbox> {
     SwitchListTile(title:Text(t('Темна тема','Dark theme')),value:dark,onChanged:(v)=>changePreferences(theme:v)),
     TextButton(onPressed:()=>changePreferences(language:true,theme:true),child:Text(t('Скинути налаштування','Reset preferences'))),
     Text(widget.prefs==null||storageFailed?t('Локальний запис недоступний або не підтверджений.','Local storage unavailable or unconfirmed.'):t('Локальне сховище доступне.','Local storage available.')),
-    const Divider(),const Text('STARLINK TOOLBOX 0.7.3 Alpha'),const Text('ПАЯЛЬНИК TECH 🇺🇦'),
+    const Divider(),
+    Text(t('Конфіденційність','Privacy'),style:const TextStyle(fontWeight:FontWeight.bold)),
+    Text(t('Вихідні JSON-файли не зберігаються у базі історії. Копіювання звітів передає агреговані дані до системного буфера обміну.','Source JSON files are not stored in history. Copying reports sends aggregate data to the system clipboard.')),
+    const Divider(),const Text('STARLINK TOOLBOX 0.8.0 Alpha'),const Text('ПАЯЛЬНИК TECH 🇺🇦'),
     Text(t('Незалежний прототип. Не афілійований зі SpaceX.','Independent prototype. Not affiliated with SpaceX.'))
   ]);
   @override Widget build(BuildContext context)=>MaterialApp(
@@ -165,7 +177,7 @@ class _ToolboxState extends State<Toolbox> {
     themeMode:dark?ThemeMode.dark:ThemeMode.light,
     home:Scaffold(appBar:AppBar(title:const Text('STARLINK TOOLBOX'),leading:const Icon(Icons.satellite_alt)),
     body:SafeArea(child:Center(child:ConstrainedBox(constraints:const BoxConstraints(maxWidth:900),child:ListView(
-      padding:const EdgeInsets.all(12),children:[const Text('0.7.3 ALPHA • ПАЯЛЬНИК TECH'),const SizedBox(height:8),
+      padding:const EdgeInsets.all(12),children:[const Text('0.8.0 ALPHA • ПАЯЛЬНИК TECH'),const SizedBox(height:8),
       switch(tab){0=>overview(),1=>comparison(),2=>reports(),3=>historyPanel(),_=>settings()}])))),
     bottomNavigationBar:NavigationBar(selectedIndex:tab,onDestinationSelected:(i)=>setState(()=>tab=i),destinations:[
       NavigationDestination(icon:const Icon(Icons.dashboard_outlined),label:t('Огляд','Overview')),
