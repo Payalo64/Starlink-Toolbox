@@ -1,3 +1,4 @@
+import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:starlink_toolbox/main.dart';
@@ -15,5 +16,38 @@ void main(){
     final prefs=await SharedPreferences.getInstance();
     await tester.pumpWidget(Toolbox(prefs:prefs));await tester.pumpAndSettle();
     expect(find.text('Overview'),findsOneWidget);
+  });
+  testWidgets('dashboard shows truthful empty state and history count',(tester) async {
+    await tester.pumpWidget(const Toolbox());await tester.pumpAndSettle();
+    expect(find.text('Офлайн-режим'),findsOneWidget);
+    expect(find.text('Не імпортовано'),findsOneWidget);
+    expect(find.text('0/30'),findsOneWidget);
+    expect(find.text('Без гарантії збереження'),findsOneWidget);
+    final clear = tester.widget<TextButton>(find.widgetWithText(TextButton,'Очистити'));
+    expect(clear.onPressed,isNull);
+  });
+  testWidgets('dashboard restores counts and opens history shortcut',(tester) async {
+    SharedPreferences.setMockInitialValues({
+      'toolbox.uk':true,'toolbox.structure.history.v1':'[{"nodes":3,"keys":1,"depth":2}]'
+    });
+    final prefs=await SharedPreferences.getInstance();
+    await tester.pumpWidget(Toolbox(prefs:prefs));await tester.pumpAndSettle();
+    expect(find.text('1/30'),findsOneWidget);
+    final shortcut=find.text('Переглянути історію');
+    await tester.scrollUntilVisible(shortcut,250);
+    await tester.tap(shortcut);await tester.pumpAndSettle();
+    expect(find.text('Вузли: 3'),findsOneWidget);
+  });
+  testWidgets('cancel clearing history preserves existing entry',(tester) async {
+    SharedPreferences.setMockInitialValues({
+      'toolbox.structure.history.v1':'[{"nodes":3,"keys":1,"depth":2}]'
+    });
+    final prefs=await SharedPreferences.getInstance();
+    await tester.pumpWidget(Toolbox(prefs:prefs));await tester.pumpAndSettle();
+    await tester.tap(find.text('Історія'));await tester.pumpAndSettle();
+    await tester.tap(find.text('Видалити історію'));await tester.pumpAndSettle();
+    expect(find.text('Очистити історію?'),findsOneWidget);
+    await tester.tap(find.text('Скасувати'));await tester.pumpAndSettle();
+    expect(find.text('Вузли: 3'),findsOneWidget);
   });
 }

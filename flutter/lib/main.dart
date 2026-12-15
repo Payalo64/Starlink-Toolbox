@@ -101,17 +101,79 @@ class _ToolboxState extends State<Toolbox> {
       try { await Clipboard.setData(ClipboardData(text:value)); } catch (_) { ok = false; }
       if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text(ok?t('Скопійовано','Copied'):t('Помилка копіювання','Copy failed'))));
     }));
-  Widget overview() => Column(children:[
+  Widget dashboardTile(IconData icon, String label, String value, String detail) =>
+    Card.outlined(child:Padding(padding:const EdgeInsets.all(12),child:Column(
+      crossAxisAlignment:CrossAxisAlignment.start,children:[
+        Icon(icon,size:22),const SizedBox(height:8),Text(label),
+        Text(value,style:const TextStyle(fontSize:22,fontWeight:FontWeight.w600)),
+        const SizedBox(height:4),Text(detail,style:const TextStyle(fontSize:12)),
+      ])));
+  Widget dashboardStatus() => Builder(builder:(context){
+    final colors = Theme.of(context).colorScheme;
+    final storageOk = widget.prefs != null && !storageFailed;
+    return Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[
+      Card(color:colors.secondaryContainer,child:Padding(padding:const EdgeInsets.all(16),
+        child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
+          Row(children:[Icon(Icons.shield_outlined,color:colors.onSecondaryContainer),
+            const SizedBox(width:8),Expanded(child:Text(t('Офлайн-режим','Offline mode'),
+              style:TextStyle(fontSize:18,fontWeight:FontWeight.bold,color:colors.onSecondaryContainer)))]),
+          const SizedBox(height:6),
+          Text(t('Аналіз виконується на пристрої. Підключення до обладнання відсутнє.',
+            'Analysis takes place on this device. No equipment connection.'),
+            style:TextStyle(color:colors.onSecondaryContainer)),
+        ]))),
+      LayoutBuilder(builder:(ctx,c){
+        final tiles = [
+          dashboardTile(Icons.description_outlined,t('Поточний звіт','Current report'),
+            report==null?'—':report!['nodes'].toString(),
+            report==null?t('Не імпортовано','Not imported'):t('Вузли JSON','JSON nodes')),
+          dashboardTile(Icons.history,t('Збережені звіти','Saved reports'),
+            history.length.toString()+'/30',t('Локальна історія','Local history')),
+          dashboardTile(Icons.compare_arrows,t('Базовий звіт','Baseline'),
+            baseline==null?'—':baseline!['nodes'].toString(),
+            baseline==null?t('Не вибрано','Not selected'):t('Вузли JSON','JSON nodes')),
+          dashboardTile(Icons.storage_outlined,t('Сховище','Storage'),
+            storageOk?t('Доступне','Available'):t('Сеанс','Session'),
+            storageOk?t('Локальні записи','Local records'):t('Без гарантії збереження','Persistence unconfirmed')),
+        ];
+        final columns=c.maxWidth>=680?4:c.maxWidth>=280?2:1;
+        final width=(c.maxWidth-(columns-1)*4)/columns;
+        return Wrap(spacing:4,runSpacing:4,children:[
+          for(final tile in tiles) SizedBox(width:width,child:tile)
+        ]);
+      }),
+    ]);
+  });
+  Widget quickAccess() => panel(t('Швидкий доступ','Quick access'),[
+    ListTile(leading:const Icon(Icons.compare_arrows),title:Text(t('Порівняти структури','Compare structures')),
+      subtitle:Text(t('Вибір базового звіту','Select a baseline report')),trailing:const Icon(Icons.chevron_right),
+      onTap:()=>setState(()=>tab=1)),
+    ListTile(leading:const Icon(Icons.description_outlined),title:Text(t('Відкрити звіти','Open reports')),
+      subtitle:Text(t('Агреговані дані та копіювання','Aggregate data and copying')),trailing:const Icon(Icons.chevron_right),
+      onTap:()=>setState(()=>tab=2)),
+    ListTile(leading:const Icon(Icons.history),title:Text(t('Переглянути історію','View history')),
+      subtitle:Text(t('Збережені структурні звіти','Saved structure reports')),trailing:const Icon(Icons.chevron_right),
+      onTap:()=>setState(()=>tab=3)),
+  ]);
+  Widget overview() => Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[
+    dashboardStatus(),
     panel(t('Локальний аналіз JSON','Local JSON analysis'),[
       Text(t('Офлайн. Лише структура, без оцінки стану обладнання.','Offline. Structure only, no equipment health assessment.')),
       const SizedBox(height:12),
       Wrap(spacing:8,runSpacing:8,children:[
         FilledButton.icon(onPressed:busy?null:pick,icon:const Icon(Icons.file_open),label:Text(t('Імпорт JSON','Import JSON'))),
         OutlinedButton(onPressed:busy?null:()=>analyze(() async=>'{"example":{"a":1,"b":[],"c":null}}'),child:Text(t('Синтетичне демо','Synthetic demo'))),
-        TextButton(onPressed:busy?null:()=>setState((){report=null;baseline=null;notice=null;}),child:Text(t('Очистити','Clear')))
+        TextButton(onPressed:busy||(report==null&&baseline==null&&notice==null)?null:()=>setState((){report=null;baseline=null;notice=null;}),child:Text(t('Очистити','Clear')))
       ]),
       if(busy) const LinearProgressIndicator(),
       if(notice!=null) Text(message(notice!)),
+    ]),
+    if(report==null) panel(t('Перші кроки','Getting started'),[
+      Text(t('1. Імпортуй JSON або відкрий синтетичне демо.',
+        '1. Import JSON or open the synthetic demo.')),
+      const SizedBox(height:6),
+      Text(t('2. Переглянь структурний звіт і за потреби збережи його в історії.',
+        '2. Review the structure report and optionally save it to history.')),
     ]),
     if(report!=null) panel(t('Структура','Structure'),[
       Wrap(spacing:18,runSpacing:8,children:[for(final k in ['nodes','keys','depth']) Column(children:[
@@ -123,7 +185,8 @@ class _ToolboxState extends State<Toolbox> {
     if(report!=null) panel(t('Локальний помічник','Local assistant'),[
       SelectableText(Explanation.text(report!,uk:uk)),
       copyButton(t('Копіювати TXT','Copy TXT'),Explanation.text(report!,uk:uk))
-    ])
+    ]),
+    quickAccess(),
   ]);
   Widget comparison()=>panel(t('Порівняння структури','Structure comparison'),[
     Text(t('Зафіксуйте базу, потім імпортуйте інший файл.','Set the baseline, then import another file.')),
@@ -166,7 +229,7 @@ class _ToolboxState extends State<Toolbox> {
     const Divider(),
     Text(t('Конфіденційність','Privacy'),style:const TextStyle(fontWeight:FontWeight.bold)),
     Text(t('Вихідні JSON-файли не зберігаються у базі історії. Копіювання звітів передає агреговані дані до системного буфера обміну.','Source JSON files are not stored in history. Copying reports sends aggregate data to the system clipboard.')),
-    const Divider(),const Text('STARLINK TOOLBOX 0.8.0 Alpha'),const Text('ПАЯЛЬНИК TECH 🇺🇦'),
+    const Divider(),const Text('STARLINK TOOLBOX 0.8.1 Alpha'),const Text('ПАЯЛЬНИК TECH 🇺🇦'),
     Text(t('Незалежний прототип. Не афілійований зі SpaceX.','Independent prototype. Not affiliated with SpaceX.'))
   ]);
   @override Widget build(BuildContext context)=>MaterialApp(
@@ -177,7 +240,7 @@ class _ToolboxState extends State<Toolbox> {
     themeMode:dark?ThemeMode.dark:ThemeMode.light,
     home:Scaffold(appBar:AppBar(title:const Text('STARLINK TOOLBOX'),leading:const Icon(Icons.satellite_alt)),
     body:SafeArea(child:Center(child:ConstrainedBox(constraints:const BoxConstraints(maxWidth:900),child:ListView(
-      padding:const EdgeInsets.all(12),children:[const Text('0.8.0 ALPHA • ПАЯЛЬНИК TECH'),const SizedBox(height:8),
+      padding:const EdgeInsets.all(12),children:[const Text('0.8.1 ALPHA • ПАЯЛЬНИК TECH'),const SizedBox(height:8),
       switch(tab){0=>overview(),1=>comparison(),2=>reports(),3=>historyPanel(),_=>settings()}])))),
     bottomNavigationBar:NavigationBar(selectedIndex:tab,onDestinationSelected:(i)=>setState(()=>tab=i),destinations:[
       NavigationDestination(icon:const Icon(Icons.dashboard_outlined),label:t('Огляд','Overview')),

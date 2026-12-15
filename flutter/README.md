@@ -14,3 +14,6 @@ Replace file_picker with flutter.dev file_selector 1.1.0 and XFile streaming API
 
 ## Alpha 0.8.0
 Adds confirmation before clearing history, localized structure labels and privacy guidance. CI packages SHA256SUMS.txt and BUILD-INFO.txt with the APK. Await CI and physical-device testing.
+
+## Alpha 0.8.1
+Adds an adaptive offline overview with actual report and history counts, local storage status, empty-state help, and shortcuts. No fabricated telemetry. Adds three widget tests. Android CI pending. User screenshots confirm 0.7.3 starts and opens settings; import and persistence across restart remain unverified.
