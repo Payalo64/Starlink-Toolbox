@@ -369,8 +369,30 @@ class _ToolboxState extends State<Toolbox> {
       const SelectableText('https://starlink.com/support/article/d8f743ff-df44-98da-8ba8-2ef3337842c5'),
     ]),
   ]);
+  EquipmentModel modelA=EquipmentModel.all.first;
+  EquipmentModel modelB=EquipmentModel.all.last;
+  Widget modelComparison()=>panel(t('Порівняння моделей','Compare models'),[
+    for(final first in [true,false])
+      DropdownButton<EquipmentModel>(
+        isExpanded:true,value:first?modelA:modelB,
+        items:EquipmentModel.all.map((m)=>DropdownMenuItem(value:m,child:Text(m.name))).toList(),
+        onChanged:(m){if(m!=null)setState((){if(first){modelA=m;}else{modelB=m;}});}),
+    for(final field in [
+      (t('Форма','Shape'),modelA.shapeLabel(uk:uk),modelB.shapeLabel(uk:uk)),
+      (t('Механізм','Mechanism'),modelA.motor?t('Так','Yes'):t('Ні','No'),modelB.motor?t('Так','Yes'):t('Ні','No')),
+      (t('Роутер','Router'),modelA.routerLabel(uk:uk),modelB.routerLabel(uk:uk)),
+    ]) ...[
+      const Divider(),
+      Text(field.$1,style:const TextStyle(fontWeight:FontWeight.bold)),
+      Row(crossAxisAlignment:CrossAxisAlignment.start,children:[
+        Expanded(child:Text(field.$2)),const SizedBox(width:12),Expanded(child:Text(field.$3)),
+      ]),
+    ],
+    Text(t('Порівняння лише наявних довідкових ознак.','Comparison of available reference attributes only.')),
+  ]);
   Widget models()=>Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[
     referenceSwitch(true),
+    ExpansionTile(title:Text(t('Порівняти моделі','Compare models')),children:[modelComparison()]),
     panel(t('Моделі Starlink','Starlink models'),[
       Text(t('Офлайн-довідник назв та зовнішніх ознак. Не автоматичне визначення ревізії.','Offline kit names and physical identifiers. Not automatic revision identification.')),
       TextFormField(initialValue:modelQuery,onChanged:(v)=>setState(()=>modelQuery=v),
