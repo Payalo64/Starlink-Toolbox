@@ -26,12 +26,19 @@ Future<void> main() async {
   ReportDatabase? reports;
   var initialHistory = <Map<String,int>>[];
   var databaseFailed = false;
+  var legacyMigrationFailed = false;
   try {
     reports = await openPlatformReports();
     if (prefs != null) {
-      await reports.migrateLegacy(prefs.getString(HistoryStore.key));
-      // Delete the old copy only after SQLite commits the migration.
-      try { await prefs.remove(HistoryStore.key); } catch (_) {}
+      try {
+        await reports.migrateLegacy(prefs.getString(HistoryStore.key));
+        // Delete the old copy only after SQLite commits the migration.
+        if (!await prefs.remove(HistoryStore.key)) legacyMigrationFailed = true;
+      } catch (_) {
+        // A damaged legacy preference or a failed migration must not hide
+        // existing SQLite rows. Leave the legacy copy untouched.
+        legacyMigrationFailed = true;
+      }
     }
     initialHistory = await reports.load();
   } catch (_) {
@@ -41,15 +48,16 @@ Future<void> main() async {
     // Do not revive potentially stale legacy records or overwrite the DB.
   }
   runApp(Toolbox(prefs:prefs, database:reports, initialHistory:initialHistory,
-    databaseFailed:databaseFailed));
+    databaseFailed:databaseFailed,legacyMigrationFailed:legacyMigrationFailed));
 }
 class Toolbox extends StatefulWidget {
   final SharedPreferences? prefs;
   final ReportDatabase? database;
   final List<Map<String,int>>? initialHistory;
   final bool databaseFailed;
+  final bool legacyMigrationFailed;
   const Toolbox({super.key, this.prefs, this.database, this.initialHistory,
-    this.databaseFailed = false});
+    this.databaseFailed = false, this.legacyMigrationFailed = false});
   @override State<Toolbox> createState() => _ToolboxState();
 }
 class _ToolboxState extends State<Toolbox> {
@@ -383,6 +391,8 @@ class _ToolboxState extends State<Toolbox> {
   Widget historyPanel()=>panel(t('Історія','History'),[
     Text(t('До 30 записів, лише три лічильники. Ручне збереження.','Up to 30 entries, three counts only. Manual save.')),
     if(widget.database!=null) const Text('SQLite'),
+    if(widget.legacyMigrationFailed) Text(t('Перенесення старої історії або очищення старої копії не підтверджено. Поточні записи SQLite доступні, якщо база відкрилася.',
+      'Legacy history migration or cleanup is unconfirmed. Current SQLite records are available if the database opened.')),
     if(persistence.historyPending) Text(t('Запис історії триває…','Saving history…')),
     if(storageFailed) ...[
       Text(t('Збереження не підтверджено. Перевір сховище.','Persistence unconfirmed. Check storage.')),
