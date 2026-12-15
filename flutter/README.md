@@ -26,3 +26,6 @@ Native Android splash resources for pre-31 and API 31+ day/night modes; no added
 
 ## Alpha 0.8.4
 Run 49592312304 passed 27 Flutter and four Python tests, but failed :app:processDebugResources because the splash layer's android:drawable was a literal #0B1422. Use a separate rectangular shape drawable and reference it from both legacy layer lists. Add a regression test for reference types and the shape color. Five Python tests expected; Android CI pending.
+
+## Alpha 0.9.0
+Use sqflite 2.4.7 with transactional snapshots and atomic one-time migration of the legacy three-counter history. Keep preferences for language/theme. Add seven SQLite FFI tests. No raw imported values, keys, or filenames stored. SQLite is not independently encrypted. CI pending.
