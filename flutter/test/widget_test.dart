@@ -174,4 +174,29 @@ void main(){
     expect(find.text('Збігів немає'),findsOneWidget);
   });
 
+  testWidgets('status reference searches documented messages and handles unknown labels',(tester) async {
+    await tester.pumpWidget(const Toolbox());
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Моделі'));
+    await tester.pumpAndSettle();
+    final search=find.byKey(const ValueKey('status-reference-search'));
+    await tester.ensureVisible(search);
+    await tester.pumpAndSettle();
+    await tester.enterText(search,'booting');
+    await tester.pumpAndSettle();
+    expect(find.text('Booting'),findsOneWidget);
+    expect(find.text('Searching'),findsNothing);
+    final tile=find.byKey(const ValueKey('status-Booting'));
+    await tester.ensureVisible(tile);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Booting').hitTestable());
+    await tester.pumpAndSettle();
+    expect(find.text('Термінал повідомляє про запуск. Це не підтвердження поломки.'),findsOneWidget);
+    await tester.ensureVisible(search);
+    await tester.enterText(search,'unknown-message');
+    await tester.pumpAndSettle();
+    expect(find.text('Невідоме повідомлення'),findsOneWidget);
+    expect(find.text('Booting'),findsNothing);
+  });
+
 }
