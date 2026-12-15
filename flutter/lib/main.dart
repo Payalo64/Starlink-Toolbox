@@ -353,8 +353,21 @@ class _ToolboxState extends State<Toolbox> {
   ])]);
   String modelQuery='';
   Widget referenceSwitch(bool modelsSelected)=>Wrap(spacing:8,children:[
-    ChoiceChip(label:Text(t('Повідомлення','Alerts')),selected:!modelsSelected,onSelected:(_)=>setState(()=>tab=2)),
+    ChoiceChip(label:Text(t('Повідомлення','Alerts')),selected:tab==2,onSelected:(_)=>setState(()=>tab=2)),
     ChoiceChip(label:Text(t('Моделі','Models')),selected:modelsSelected,onSelected:(_)=>setState(()=>tab=7)),
+    ChoiceChip(label:Text(t('Прошивки','Firmware')),selected:tab==11,onSelected:(_)=>setState(()=>tab=11)),
+  ]);
+  Widget firmwareReference()=>Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[
+    referenceSwitch(false),
+    panel(t('Довідник програмного забезпечення','Software reference'),[
+      ListTile(leading:const Icon(Icons.satellite_alt),title:Text(t('ПЗ термінала','Terminal software')),subtitle:Text(t('Окрема версія програмного забезпечення обладнання.','Separate equipment software version.'))),
+      ListTile(leading:const Icon(Icons.router),title:Text(t('ПЗ роутера','Router software')),subtitle:Text(t('Не слід ототожнювати з версією термінала.','Not the same as the terminal version.'))),
+      ListTile(leading:const Icon(Icons.phone_android),title:Text(t('Мобільний застосунок','Mobile application')),subtitle:Text(t('Версія застосунку не є версією прошивки.','App version is not firmware version.'))),
+      const Divider(),
+      Text(t('Номери версій','Version labels'),style:const TextStyle(fontWeight:FontWeight.bold)),
+      Text(t('Різні позначення не доводять порядок випуску або сумісність. Каталог не визначає актуальність прошивки.','Different labels do not establish release order or compatibility. This reference does not determine firmware currency.')),
+      const SelectableText('https://starlink.com/support/article/d8f743ff-df44-98da-8ba8-2ef3337842c5'),
+    ]),
   ]);
   Widget models()=>Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[
     referenceSwitch(true),
@@ -383,7 +396,7 @@ class _ToolboxState extends State<Toolbox> {
     toolTile(Icons.description_outlined,t('Технічний звіт','Maintenance report'),t('Перегляд та експорт','Preview and export'),9),
     toolTile(Icons.history,t('Переглянути історію','View history'),t('Локальні записи','Local records'),10),
   ]);
-  int get navIndex=>switch(tab){0=>0,5||6=>1,2||7=>2,3||8||9||10=>3,4=>4,_=>0};
+  int get navIndex=>switch(tab){0=>0,5||6=>1,2||7||11=>2,3||8||9||10=>3,4=>4,_=>0};
   Widget maintenancePanel(){
     final devices=importedDevices;
     final preview=devices==null?null:DeviceMaintenanceReport.text(devices,uk:uk);
@@ -614,7 +627,7 @@ class _ToolboxState extends State<Toolbox> {
     body:SafeArea(child:Center(child:ConstrainedBox(constraints:const BoxConstraints(maxWidth:900),child:ListView(
       key:ValueKey<int>(tab),
       padding:const EdgeInsets.all(8),children:[const Text('$appVersion ALPHA • ПАЯЛЬНИК TECH',style:TextStyle(fontSize:12)),const SizedBox(height:4),
-      switch(tab){0=>overview(),5=>equipmentPage('dish'),6=>equipmentPage('router'),2=>glossary(),7=>models(),3=>toolsPage(),8=>comparison(),9=>reports(),10=>historyPanel(),_=>settings()}])))),
+      switch(tab){0=>overview(),5=>equipmentPage('dish'),6=>equipmentPage('router'),2=>glossary(),7=>models(),11=>firmwareReference(),3=>toolsPage(),8=>comparison(),9=>reports(),10=>historyPanel(),_=>settings()}])))),
     bottomNavigationBar:NavigationBar(height:64,selectedIndex:navIndex,onDestinationSelected:(i)=>setState(()=>tab=i==1?5:i),destinations:[
       NavigationDestination(icon:const Icon(Icons.dashboard_outlined),label:t('Огляд','Overview')),
       NavigationDestination(icon:const Icon(Icons.satellite_alt),label:t('Пристрої','Devices')),
