@@ -1,0 +1,10 @@
+const assert=require('node:assert/strict');const {inspect}=require('./core.js');const {explain,reportText}=require('./explain.js');
+const test=(name,fn)=>{fn();console.log('PASS '+name)};
+test('summary of empty root',()=>assert.deepEqual(explain(inspect('{}')).items.slice(0,3),[['Вузли',1],['Ключі',0],['Глибина',0]]));
+test('empty value explanation',()=>assert.match(reportText(inspect('{"a":[],"b":""}')),/Порожні значення/));
+test('ordinary file no empty warning',()=>assert.doesNotMatch(reportText(inspect('{"a":1}')),/Порожні значення можуть/));
+test('overflow explanation',()=>assert.match(reportText(inspect('[1e999]')),/не представлена/));
+test('no private values or keys',()=>assert.doesNotMatch(reportText(inspect('{"SECRET_FIELD":"SECRET_VALUE"}')),/SECRET_/));
+test('invalid scope',()=>assert.throws(()=>explain({scope:'other'})));
+test('invalid numeric count',()=>assert.throws(()=>explain({...inspect('{}'),nodes:NaN})));
+test('invalid quality count',()=>assert.throws(()=>explain({...inspect('{}'),quality:{emptyObjects:-1}})));

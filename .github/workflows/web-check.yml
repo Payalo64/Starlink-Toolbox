@@ -1,0 +1,17 @@
+name: Web checks
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  web-core:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node web/test.cjs && node web/history_test.cjs && node web/explain_test.cjs && node web/preferences_test.cjs
+      - run: node --test web/smoke.test.cjs
