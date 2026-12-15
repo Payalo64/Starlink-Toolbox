@@ -376,7 +376,7 @@ class _ToolboxState extends State<Toolbox> {
       const Divider(),
       Text(t('Номери версій','Version labels'),style:const TextStyle(fontWeight:FontWeight.bold)),
       Text(t('Різні позначення не доводять порядок випуску або сумісність. Каталог не визначає актуальність прошивки.','Different labels do not establish release order or compatibility. This reference does not determine firmware currency.')),
-      const SelectableText('https://starlink.com/support/article/d8f743ff-df44-98da-8ba8-2ef3337842c5'),
+      const SelectableText('https://starlink.com/support'),
     ]),
   ]);
   EquipmentModel modelA=EquipmentModel.all.first;
@@ -404,7 +404,7 @@ class _ToolboxState extends State<Toolbox> {
     referenceSwitch(true),
     ExpansionTile(title:Text(t('Порівняти моделі','Compare models')),children:[modelComparison()]),
     panel(t('Моделі Starlink','Starlink models'),[
-      Text(t('Офлайн-довідник назв та зовнішніх ознак. Не автоматичне визначення ревізії.','Offline kit names and physical identifiers. Not automatic revision identification.')),
+      Text(t('Попередній офлайн-довідник. Характеристики потребують звірки з документацією виробника. Не автоматичне визначення ревізії.','Preliminary offline reference. Attributes require verification against manufacturer documentation. Not automatic revision identification.')),
       TextFormField(initialValue:modelQuery,onChanged:(v)=>setState(()=>modelQuery=v),
         decoration:InputDecoration(prefixIcon:const Icon(Icons.search),hintText:t('Пошук моделі','Find model'))),
       if(EquipmentModel.search(modelQuery).isEmpty) Text(t('Нічого не знайдено','No results')),
