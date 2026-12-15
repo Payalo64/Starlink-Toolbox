@@ -59,6 +59,7 @@ class _ToolboxState extends State<Toolbox> {
   bool get storageFailed => persistence.historyFailed || widget.databaseFailed;
   int tab = 0;
   Map<String,dynamic>? report, baseline;
+  Map<String,dynamic>? importedDevices;
   final history = <Map<String,int>>[];
   String? notice;
   Future<void> writes = Future<void>.value();
@@ -114,9 +115,10 @@ class _ToolboxState extends State<Toolbox> {
       final source = await load();
       if (source == null) return;
       final r = await compute(DebugDataViewer.inspect, source);
-      if (mounted) setState(() { report = r; notice = 'ok'; });
+      final details=r.remove('deviceDetails');
+      if (mounted) setState(() { report = r; importedDevices=details is Map<String,dynamic>?details:null; notice = 'ok'; });
     } catch (e) {
-      if (mounted) setState(() { report = null; notice = e is FormatException ? e.message : 'read'; });
+      if (mounted) setState(() { report = null; importedDevices=null; notice = e is FormatException ? e.message : 'read'; });
     } finally { if (mounted) setState(() => busy = false); }
   }
   Future<void> pick() => analyze(() async {
@@ -230,7 +232,7 @@ class _ToolboxState extends State<Toolbox> {
     _=>name,
   };
   Widget deviceDetails() {
-    final devices=report?['deviceDetails'];
+    final devices=importedDevices;
     if(devices is! Map) {
       return panel(t('Дані обладнання','Device details'),[
         Text(report==null?t('Імпортуй DebugData з офіційного застосунку Starlink.','Import DebugData from the official Starlink app.'):
@@ -259,19 +261,22 @@ class _ToolboxState extends State<Toolbox> {
     ]);
   }
   Widget overview() => Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[
-    dashboardStatus(),
     panel(t('Імпорт Starlink DebugData','Import Starlink DebugData'),[
       Text(t('Локальний перегляд полів діагностичного файлу.','Local view of diagnostic file fields.')),
       const SizedBox(height:12),
       Wrap(spacing:8,runSpacing:8,children:[
         FilledButton.icon(onPressed:busy?null:pick,icon:const Icon(Icons.file_open),label:Text(t('Імпорт JSON','Import JSON'))),
+        OutlinedButton.icon(onPressed:busy?null:()=>analyze(() async=>
+          (await Clipboard.getData(Clipboard.kTextPlain))?.text),
+          icon:const Icon(Icons.content_paste),label:Text(t('Вставити JSON','Paste JSON'))),
         OutlinedButton(onPressed:busy?null:()=>analyze(() async=>'{"example":{"a":1,"b":[],"c":null}}'),child:Text(t('Синтетичне демо','Synthetic demo'))),
-        TextButton(onPressed:busy||(report==null&&baseline==null&&notice==null)?null:()=>setState((){report=null;baseline=null;notice=null;}),child:Text(t('Очистити','Clear')))
+        TextButton(onPressed:busy||(report==null&&baseline==null&&notice==null)?null:()=>setState((){report=null;baseline=null;importedDevices=null;notice=null;}),child:Text(t('Очистити','Clear')))
       ]),
       if(busy) const LinearProgressIndicator(),
       if(notice!=null) Text(message(notice!)),
     ]),
     deviceDetails(),
+    dashboardStatus(),
     if(report==null) panel(t('Перші кроки','Getting started'),[
       Text(t('1. Імпортуй JSON або відкрий синтетичне демо.',
         '1. Import JSON or open the synthetic demo.')),
