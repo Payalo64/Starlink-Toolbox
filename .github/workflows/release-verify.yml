@@ -1,0 +1,73 @@
+name: Rehearse 0.20.1 release
+on:
+  push:
+    branches: [ci/release-validation]
+    paths:
+      - '.github/workflows/release-verify.yml'
+      - 'flutter/release/**'
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  rehearsal:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    env:
+      GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      SOURCE_SHA: '4a494a181d2066d4449b0847fe085112bdd61a6c'
+      ANDROID_RUN: '49604629141'
+      WINDOWS_RUN: '49604629020'
+      LINUX_RUN: '49604628700'
+      WEB_RUN: '49604628886'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Validate source and download tested artifacts
+        shell: bash
+        run: |
+          set -euo pipefail
+          [[ "$SOURCE_SHA" =~ ^[0-9a-f]{40}$ ]]
+          git merge-base --is-ancestor "$SOURCE_SHA" HEAD
+          version=$(git show "$SOURCE_SHA:flutter/pubspec.yaml" | sed -nE 's/^version: ([0-9]+\.[0-9]+\.[0-9]+)-alpha\.1\+[0-9]+$/\1/p')
+          [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]
+          echo "VERSION=$version" >> "$GITHUB_ENV"
+          verify_run() {
+            local id="$1" path="$2"
+            [[ "$id" =~ ^[0-9]+$ ]]
+            gh api "repos/$GITHUB_REPOSITORY/actions/runs/$id" |
+              jq -e --arg sha "$SOURCE_SHA" --arg path "$path" '
+                .head_sha == $sha and .head_branch == "main" and
+                .event == "push" and .status == "completed" and
+                .conclusion == "success" and .path == $path' >/dev/null
+          }
+          verify_run "$ANDROID_RUN" .github/workflows/android-check.yml
+          verify_run "$WINDOWS_RUN" .github/workflows/windows-check.yml
+          verify_run "$LINUX_RUN" .github/workflows/linux-check.yml
+          verify_run "$WEB_RUN" .github/workflows/web-check.yml
+          mkdir -p "$RUNNER_TEMP/release-inputs"
+          cd "$RUNNER_TEMP/release-inputs"
+          gh run download "$ANDROID_RUN" --repo "$GITHUB_REPOSITORY" -n "starlink-toolbox-$version-alpha-debug" -D android
+          if [[ "$(printf '%s\n' '0.17.0' "$version" | sort -V | head -1)" == '0.17.0' ]]; then
+            gh run download "$ANDROID_RUN" --repo "$GITHUB_REPOSITORY" -n "starlink-toolbox-$version-alpha-optimized-test-apks" -D optimized
+          fi
+          gh run download "$WINDOWS_RUN" --repo "$GITHUB_REPOSITORY" -n "starlink-toolbox-$version-alpha-windows-x64" -D windows
+          gh run download "$WINDOWS_RUN" --repo "$GITHUB_REPOSITORY" -n "starlink-toolbox-$version-alpha-windows-msi" -D msi
+          gh run download "$LINUX_RUN" --repo "$GITHUB_REPOSITORY" -n "starlink-toolbox-$version-alpha-linux-x64" -D linux
+      - name: Verify checksums and prepare release assets
+        run: |
+          set -euo pipefail
+          python flutter/release/test_prepare.py
+          python flutter/release/prepare.py "$RUNNER_TEMP/release-inputs" "$RUNNER_TEMP/release-assets" "$VERSION" "$SOURCE_SHA"
+      - name: Recheck final release manifest
+        run: |
+          cd "$RUNNER_TEMP/release-assets"
+          sha256sum -c SHA256SUMS.txt
+          ls -lh
+      - uses: actions/upload-artifact@v4
+        with:
+          name: starlink-toolbox-0.20.1-release-rehearsal
+          path: ${{ runner.temp }}/release-assets/
+          if-no-files-found: error
+          retention-days: 14
