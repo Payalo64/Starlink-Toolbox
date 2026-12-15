@@ -343,6 +343,7 @@ class _ToolboxState extends State<Toolbox> {
   }
   Widget glossary()=>Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[
     referenceSwitch(false),
+    maintenanceGuide(),
     panel(t('Довідник повідомлень','Alert glossary'),[
     Text(t('Загальні визначення, не оцінка справності.','General definitions, not a health assessment.')),
     TextFormField(initialValue:referenceQuery,onChanged:(v)=>setState(()=>referenceQuery=v),decoration:InputDecoration(
@@ -356,6 +357,14 @@ class _ToolboxState extends State<Toolbox> {
     ChoiceChip(label:Text(t('Повідомлення','Alerts')),selected:tab==2,onSelected:(_)=>setState(()=>tab=2)),
     ChoiceChip(label:Text(t('Моделі','Models')),selected:modelsSelected,onSelected:(_)=>setState(()=>tab=7)),
     ChoiceChip(label:Text(t('Прошивки','Firmware')),selected:tab==11,onSelected:(_)=>setState(()=>tab=11)),
+  ]);
+  Widget maintenanceGuide()=>panel(t('Обслуговування','Maintenance'),[
+    for(final item in [
+      (t('Корпус','Enclosure'),t('Перевірити наявність видимих пошкоджень. Не розбирати герметичний корпус.','Check for visible damage. Do not disassemble sealed housing.')),
+      (t('Кабелі','Cables'),t('Перед оглядом роз’ємів відключити живлення. Не використовувати пошкоджені кабелі.','Disconnect power before inspecting connectors. Do not use damaged cables.')),
+      (t('Блок живлення','Power supply'),t('Не відкривати блок живлення. За ознак пошкодження звернутися до сервісу.','Do not open the power supply. Contact service if damaged.')),
+      (t('Документація','Documentation'),t('Використовувати інструкції виробника для конкретної моделі.','Follow manufacturer instructions for the specific model.')),
+    ]) ExpansionTile(title:Text(item.$1),children:[Padding(padding:const EdgeInsets.all(12),child:Text(item.$2))]),
   ]);
   Widget firmwareReference()=>Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[
     referenceSwitch(false),
