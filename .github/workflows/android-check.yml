@@ -37,7 +37,7 @@ jobs:
           printf 'Commit: %s\nRun: %s\nBuild: debug, not release-signed\n' "$GITHUB_SHA" "$GITHUB_RUN_ID" > BUILD-INFO.txt
       - uses: actions/upload-artifact@v4
         with:
-          name: starlink-toolbox-0.8.3-alpha-debug
+          name: starlink-toolbox-0.8.4-alpha-debug
           path: |
             ${{ runner.temp }}/toolbox/build/app/outputs/flutter-apk/app-debug.apk
             ${{ runner.temp }}/toolbox/build/app/outputs/flutter-apk/SHA256SUMS.txt

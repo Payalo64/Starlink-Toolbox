@@ -23,3 +23,6 @@ Android 0.8.0 built successfully (run 49590254664). Alpha 0.8.1 passed 26/27 tes
 
 ## Alpha 0.8.3
 Native Android splash resources for pre-31 and API 31+ day/night modes; no added startup delay or new dependencies. Four Python fixture tests for resource generation, manifest preservation and idempotence. CI pending. Actual platform rendering requires physical device checks.
+
+## Alpha 0.8.4
+Run 49592312304 passed 27 Flutter and four Python tests, but failed :app:processDebugResources because the splash layer's android:drawable was a literal #0B1422. Use a separate rectangular shape drawable and reference it from both legacy layer lists. Add a regression test for reference types and the shape color. Five Python tests expected; Android CI pending.

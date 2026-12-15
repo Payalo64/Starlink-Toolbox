@@ -35,8 +35,18 @@ class BrandingTests(unittest.TestCase):
         apply(self.project)
         for directory in ("drawable", "drawable-v21"):
             items = ET.parse(self.res / directory / "launch_background.xml").getroot().findall("item")
-            self.assertEqual(items[0].get(ANDROID + "drawable"), COLOR)
+            self.assertEqual(items[0].get(ANDROID + "drawable"), "@drawable/toolbox_splash_background")
             self.assertEqual(items[1].get(ANDROID + "drawable"), "@drawable/toolbox_icon")
+
+    def test_splash_background_is_drawable_resource(self):
+        apply(self.project)
+        shape = ET.parse(self.res / "drawable/toolbox_splash_background.xml").getroot()
+        self.assertEqual(shape.tag, "shape")
+        self.assertEqual(shape.get(ANDROID + "shape"), "rectangle")
+        self.assertEqual(shape.find("solid").get(ANDROID + "color"), COLOR)
+        for directory in ("drawable", "drawable-v21"):
+            for item in ET.parse(self.res / directory / "launch_background.xml").getroot().findall("item"):
+                self.assertTrue(item.get(ANDROID + "drawable").startswith("@drawable/"))
 
     def test_modern_day_night(self):
         apply(self.project)

@@ -44,7 +44,12 @@ def apply(project):
     # The fallback drawable is used before Android 12 and where no platform
     # splash override applies. Preserve unrelated resources and NormalTheme.
     layer = ET.Element("layer-list")
-    ET.SubElement(layer, "item", {ANDROID + "drawable": COLOR})
+    background = ET.Element("shape", {ANDROID + "shape": "rectangle"})
+    ET.SubElement(background, "solid", {ANDROID + "color": COLOR})
+    write(ET.ElementTree(background), res / "drawable/toolbox_splash_background.xml")
+    ET.SubElement(layer, "item", {
+        ANDROID + "drawable": "@drawable/toolbox_splash_background"
+    })
     ET.SubElement(layer, "item", {
         ANDROID + "drawable": "@drawable/toolbox_icon",
         ANDROID + "gravity": "center",
