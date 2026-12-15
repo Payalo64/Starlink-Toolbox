@@ -20,3 +20,6 @@ Adds an adaptive offline overview with actual report and history counts, local s
 
 ## Alpha 0.8.2
 Android 0.8.0 built successfully (run 49590254664). Alpha 0.8.1 passed 26/27 tests; the shortcut test tapped an off-screen widget. Use ensureVisible and verify hit testing before tapping; isolate tab scroll state using ValueKey. CI pending.
+
+## Alpha 0.8.3
+Native Android splash resources for pre-31 and API 31+ day/night modes; no added startup delay or new dependencies. Four Python fixture tests for resource generation, manifest preservation and idempotence. CI pending. Actual platform rendering requires physical device checks.

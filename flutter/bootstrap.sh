@@ -9,6 +9,7 @@ flutter create --no-pub --platforms=android --org ua.payalnik --project-name sta
 cp "$src/pubspec.yaml" "$1/pubspec.yaml"
 cp "$src/lib/"*.dart "$1/lib/"
 cp "$src/test/"*.dart "$1/test/"
+python3 "$src/android_branding/test_branding.py"
 python3 "$src/android_branding/apply.py" "$1"
 cd "$1"
 flutter pub get

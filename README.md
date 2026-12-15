@@ -3,7 +3,7 @@
 Independent offline JSON structure analysis prototype; not affiliated with SpaceX.
 
 - Web 0.7: open [web/index.html](web/index.html) locally, no external connections.
-- Android 0.8.2 alpha (CI pending): adapted Flutter source, five tabs, UA/EN, local preferences and manually saved summary history, structural JSON comparison and clipboard reports.
+- Android 0.8.3 alpha (CI pending): adapted Flutter source, five tabs, UA/EN, local preferences and manually saved summary history, structural JSON comparison and clipboard reports.
 - [Android build instructions](flutter/README.md)
 - [GitHub Actions](../../actions): automated checks and debug APK artifact if the Android workflow succeeds.
 
@@ -17,3 +17,5 @@ TEST-RESULTS.txt records prior local archive testing, not a new GitHub Actions r
 Alpha 0.8.1 adds an adaptive offline overview, quick navigation and clearer empty states. It does not display synthetic device telemetry as real data.
 
 Alpha 0.8.2 gives each tab its own scroll widget identity and corrects the dashboard shortcut widget test to require a visible, hit-testable control. Alpha 0.8.1 passed 26 of 27 tests; no APK was generated. Await CI confirmation for 0.8.2.
+
+Alpha 0.8.3 adds native Android launch branding with a static vector mark and consistent dark background before the first Flutter frame, including API 31+ day/night splash resources. Four Python fixture tests run during bootstrap; actual splash rendering and APK compilation require CI/device verification. No artificial startup delay.
