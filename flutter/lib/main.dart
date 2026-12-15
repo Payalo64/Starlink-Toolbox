@@ -8,6 +8,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'analyzer.dart';
+import 'debugdata_viewer.dart';
 import 'app_version.dart';
 import 'explanation.dart';
 import 'history.dart';
@@ -112,7 +113,7 @@ class _ToolboxState extends State<Toolbox> {
     try {
       final source = await load();
       if (source == null) return;
-      final r = await compute(Analyzer.inspect, source);
+      final r = await compute(DebugDataViewer.inspect, source);
       if (mounted) setState(() { report = r; notice = 'ok'; });
     } catch (e) {
       if (mounted) setState(() { report = null; notice = e is FormatException ? e.message : 'read'; });
@@ -126,7 +127,7 @@ class _ToolboxState extends State<Toolbox> {
     return readJsonText(file.openRead(), Analyzer.maxBytes);
   });
   String message(String code) => switch(code) {
-    'ok' => t('Структуру проаналізовано. Це не оцінка справності.', 'Structure analyzed. This is not a health assessment.'),
+    'ok' => t('Файл прочитано. Дані відображають стан на момент створення звіту.', 'File read. Data describes the report capture, not live status.'),
     'size' => t('Файл перевищує 5 МіБ.', 'File exceeds 5 MiB.'),
     'timeout' => t('Читання файлу перервано: джерело не відповідає.', 'File reading stopped: source did not respond.'),
     'complex' => t('JSON надто складний.', 'JSON is too complex.'),
@@ -220,10 +221,47 @@ class _ToolboxState extends State<Toolbox> {
       SelectableText(LocalAssistant.summary(report!,uk:uk)),
     ],
   ]);
+  String maintenanceLabel(String name)=>switch(name){
+    'thermalThrottle'=>t('Теплове обмеження','Thermal throttling'),
+    'thermalShutdown'=>t('Теплове вимкнення','Thermal shutdown'),
+    'motorsStuck'=>t('Заклинювання двигунів','Motors stuck'),
+    'powerSupplyThermalThrottle'=>t('Теплове обмеження блока живлення','Power supply thermal throttling'),
+    'powerSupplyThermalShutdown'=>t('Теплове вимкнення блока живлення','Power supply thermal shutdown'),
+    _=>name,
+  };
+  Widget deviceDetails() {
+    final devices=report?['deviceDetails'];
+    if(devices is! Map) {
+      return panel(t('Дані обладнання','Device details'),[
+        Text(report==null?t('Імпортуй DebugData з офіційного застосунку Starlink.','Import DebugData from the official Starlink app.'):
+          t('У файлі немає підтримуваних полів термінала або роутера.','No supported dish or router fields found in the file.')),
+      ]);
+    }
+    return Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[
+      Text(t('Імпортований звіт — не поточний стан пристрою.','Imported report — not current device status.')),
+      for(final kind in ['dish','router'])
+        if(devices[kind] is Map) panel(kind=='dish'?t('Термінал Starlink','Starlink dish'):t('Роутер Starlink','Starlink router'),[
+          Text(t('Апаратна ревізія','Hardware revision'),style:const TextStyle(fontWeight:FontWeight.bold)),
+          SelectableText((devices[kind] as Map)['hardwareVersion']?.toString()??'—'),
+          const SizedBox(height:8),
+          Text(t('Версія ПЗ','Software version'),style:const TextStyle(fontWeight:FontWeight.bold)),
+          SelectableText((devices[kind] as Map)['softwareVersion']?.toString()??'—'),
+          const Divider(),
+          Text(t('Повідомлення обладнання у файлі','Equipment alerts in file')),
+          if(((devices[kind] as Map)['maintenanceAlerts'] as Map).isEmpty)
+            Text(t('Немає підтримуваних полів повідомлень.','No supported alert fields.')),
+          for(final e in ((devices[kind] as Map)['maintenanceAlerts'] as Map).entries)
+            ListTile(dense:true,
+              leading:Icon(e.value==true?Icons.warning_amber:Icons.info_outline),
+              title:Text(maintenanceLabel(e.key.toString())),
+              subtitle:Text(e.value==true?t('Зафіксовано у звіті','Reported in file'):t('Не зафіксовано у звіті','Not reported in file'))),
+        ]),
+    ]);
+  }
   Widget overview() => Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[
     dashboardStatus(),
-    panel(t('Локальний аналіз JSON','Local JSON analysis'),[
-      Text(t('Офлайн. Лише структура, без оцінки стану обладнання.','Offline. Structure only, no equipment health assessment.')),
+    panel(t('Імпорт Starlink DebugData','Import Starlink DebugData'),[
+      Text(t('Локальний перегляд полів діагностичного файлу.','Local view of diagnostic file fields.')),
       const SizedBox(height:12),
       Wrap(spacing:8,runSpacing:8,children:[
         FilledButton.icon(onPressed:busy?null:pick,icon:const Icon(Icons.file_open),label:Text(t('Імпорт JSON','Import JSON'))),
@@ -233,6 +271,7 @@ class _ToolboxState extends State<Toolbox> {
       if(busy) const LinearProgressIndicator(),
       if(notice!=null) Text(message(notice!)),
     ]),
+    deviceDetails(),
     if(report==null) panel(t('Перші кроки','Getting started'),[
       Text(t('1. Імпортуй JSON або відкрий синтетичне демо.',
         '1. Import JSON or open the synthetic demo.')),
