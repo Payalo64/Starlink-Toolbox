@@ -179,6 +179,8 @@ void main(){
     await tester.pumpAndSettle();
     await tester.tap(find.text('Моделі'));
     await tester.pumpAndSettle();
+    await tester.tap(find.text('Повідомлення'));
+    await tester.pumpAndSettle();
     final search=find.byKey(const ValueKey('status-reference-search'));
     await tester.ensureVisible(search);
     await tester.pumpAndSettle();
@@ -209,6 +211,8 @@ void main(){
     await tester.pumpAndSettle();
     expect(find.text('Standard Actuated'),findsOneWidget);
     expect(find.text('Standard'),findsNothing);
+    await tester.tap(find.text('Повідомлення'));
+    await tester.pumpAndSettle();
     final statusSearch=find.byKey(const ValueKey('status-reference-search'));
     await tester.ensureVisible(statusSearch);
     await tester.pumpAndSettle();
@@ -216,6 +220,8 @@ void main(){
     await tester.pumpAndSettle();
     expect(find.text('Disconnected'),findsOneWidget);
     expect(find.text('Booting'),findsNothing);
+    await tester.tap(find.text('Прошивки'));
+    await tester.pumpAndSettle();
     final firmware=find.text('Автоматичні оновлення');
     await tester.ensureVisible(firmware);
     await tester.pumpAndSettle();
@@ -223,6 +229,21 @@ void main(){
     await tester.pumpAndSettle();
     expect(find.textContaining('Виробник зазначає'),findsOneWidget);
     expect(tester.takeException(),isNull);
+  });
+
+  testWidgets('dashboard reference shortcut opens selected section',(tester) async {
+    await tester.pumpWidget(const Toolbox());
+    await tester.pumpAndSettle();
+    final shortcut=find.text('Довідка про прошивки');
+    await tester.ensureVisible(shortcut);
+    await tester.pumpAndSettle();
+    await tester.tap(shortcut.hitTestable());
+    await tester.pumpAndSettle();
+    expect(find.text('Автоматичні оновлення'),findsOneWidget);
+    expect(find.byKey(const ValueKey('equipment-reference-search')),findsNothing);
+    await tester.tap(find.text('Обладнання'));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('equipment-reference-search')),findsOneWidget);
   });
 
 }
