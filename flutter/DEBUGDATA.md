@@ -9,3 +9,5 @@ Supported input: JSON object, optional debugData wrapper, dish/router direct, st
 The imported device details are session-only, separated from legacy structural reports, and are not written to the history database or old export path. Use synthetic or sanitized civilian equipment reports for testing.
 
 Next: verify with sanitized examples from each format, improve field coverage and maintenance explanations, add dedicated reports. Seven parser regression tests are included; CI and physical-device results are pending.
+
+Second increment: explicit nullable-map guard fixes the analysis errors reported by Android run 49630069573. Maintenance text report and two-file hardware/firmware label comparison are implemented; comparison does not identify devices or determine upgrade order. Reports remain session-only unless explicitly copied or saved. Four additional synthetic regression tests. Native UI and new test results remain pending.
