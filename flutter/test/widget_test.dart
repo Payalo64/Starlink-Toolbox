@@ -34,8 +34,11 @@ void main(){
     await tester.pumpWidget(Toolbox(prefs:prefs));await tester.pumpAndSettle();
     expect(find.text('1/30'),findsOneWidget);
     final shortcut=find.text('Переглянути історію');
-    await tester.scrollUntilVisible(shortcut,250);
-    await tester.tap(shortcut);await tester.pumpAndSettle();
+    await tester.ensureVisible(shortcut);
+    await tester.pumpAndSettle();
+    expect(shortcut.hitTestable(),findsOneWidget);
+    await tester.tap(shortcut.hitTestable());await tester.pumpAndSettle();
+    expect(find.text('Зберегти звіт').hitTestable(),findsOneWidget);
     expect(find.text('Вузли: 3'),findsOneWidget);
   });
   testWidgets('cancel clearing history preserves existing entry',(tester) async {

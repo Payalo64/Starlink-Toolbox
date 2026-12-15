@@ -17,3 +17,6 @@ Adds confirmation before clearing history, localized structure labels and privac
 
 ## Alpha 0.8.1
 Adds an adaptive offline overview with actual report and history counts, local storage status, empty-state help, and shortcuts. No fabricated telemetry. Adds three widget tests. Android CI pending. User screenshots confirm 0.7.3 starts and opens settings; import and persistence across restart remain unverified.
+
+## Alpha 0.8.2
+Android 0.8.0 built successfully (run 49590254664). Alpha 0.8.1 passed 26/27 tests; the shortcut test tapped an off-screen widget. Use ensureVisible and verify hit testing before tapping; isolate tab scroll state using ValueKey. CI pending.
