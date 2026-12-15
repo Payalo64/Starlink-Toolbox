@@ -58,6 +58,7 @@ class _ToolboxState extends State<Toolbox> {
   bool get storageFailed => persistence.historyFailed || widget.databaseFailed;
   int tab = 0;
   Map<String,dynamic>? report, baseline;
+  bool reportIsDemo = false, baselineIsDemo = false;
   final history = <Map<String,int>>[];
   String? notice;
   Future<void> writes = Future<void>.value();
@@ -106,16 +107,16 @@ class _ToolboxState extends State<Toolbox> {
     setState(() { uk = language ?? uk; dark = theme ?? dark; });
     persist(preferences:true);
   }
-  Future<void> analyze(Future<String?> Function() load) async {
+  Future<void> analyze(Future<String?> Function() load, {bool demo = false}) async {
     if (busy) return;
     setState(() { busy = true; notice = null; });
     try {
       final source = await load();
       if (source == null) return;
       final r = await compute(Analyzer.inspect, source);
-      if (mounted) setState(() { report = r; notice = 'ok'; });
+      if (mounted) setState(() { report = r; reportIsDemo = demo; notice = 'ok'; });
     } catch (e) {
-      if (mounted) setState(() { report = null; notice = e is FormatException ? e.message : 'read'; });
+      if (mounted) setState(() { report = null; reportIsDemo = false; notice = e is FormatException ? e.message : 'read'; });
     } finally { if (mounted) setState(() => busy = false); }
   }
   Future<void> pick() => analyze(() async {
@@ -222,8 +223,8 @@ class _ToolboxState extends State<Toolbox> {
   ]);
   Widget structuralQuality(Map<String,dynamic> data) {
     final quality = data['quality'] as Map;
-    final levels = data['levels'] as List;
-    final peak = levels.fold<int>(1,(max,n)=>(n as int)>max?n:max);
+    final levels = (data['levels'] as List).cast<int>();
+    final peak = levels.fold<int>(1,(max,n)=>n>max?n:max);
     return panel(t('Якість структури','Structure quality'),[
       Text(t('Лише властивості JSON, не діагноз обладнання.',
         'JSON properties only, not an equipment diagnosis.')),
@@ -243,7 +244,7 @@ class _ToolboxState extends State<Toolbox> {
         child:Row(children:[
           SizedBox(width:32,child:Text(i.toString())),
           Expanded(child:LinearProgressIndicator(
-            value:(levels[i] as int)/peak,
+            value:levels[i]/peak,
             semanticsLabel:t('Рівень','Level')+' '+i.toString(),
             semanticsValue:levels[i].toString())),
           const SizedBox(width:8),
@@ -258,11 +259,12 @@ class _ToolboxState extends State<Toolbox> {
       const SizedBox(height:12),
       Wrap(spacing:8,runSpacing:8,children:[
         FilledButton.icon(onPressed:busy?null:pick,icon:const Icon(Icons.file_open),label:Text(t('Імпорт JSON','Import JSON'))),
-        OutlinedButton(onPressed:busy?null:()=>analyze(() async=>'{"example":{"a":1,"b":[],"c":null}}'),child:Text(t('Синтетичне демо','Synthetic demo'))),
-        TextButton(onPressed:busy||(report==null&&baseline==null&&notice==null)?null:()=>setState((){report=null;baseline=null;notice=null;}),child:Text(t('Очистити','Clear')))
+        OutlinedButton(onPressed:busy?null:()=>analyze(() async=>'{"example":{"a":1,"b":[],"c":null}}',demo:true),child:Text(t('Синтетичне демо','Synthetic demo'))),
+        TextButton(onPressed:busy||(report==null&&baseline==null&&notice==null)?null:()=>setState((){report=null;baseline=null;reportIsDemo=false;baselineIsDemo=false;notice=null;}),child:Text(t('Очистити','Clear')))
       ]),
       if(busy) const LinearProgressIndicator(),
       if(notice!=null) Text(message(notice!)),
+      if(report!=null && reportIsDemo) Text(t('Синтетичний звіт — не дані обладнання.','Synthetic report — not equipment data.')),
     ]),
     if(report==null) panel(t('Перші кроки','Getting started'),[
       Text(t('1. Імпортуй JSON або відкрий синтетичне демо.',
@@ -288,10 +290,11 @@ class _ToolboxState extends State<Toolbox> {
   ]);
   Widget comparison()=>panel(t('Порівняння структури','Structure comparison'),[
     Text(t('Зафіксуйте базу, потім імпортуйте інший файл.','Set the baseline, then import another file.')),
-    FilledButton(onPressed:report==null||busy?null:()=>setState(()=>baseline=report),child:Text(t('Зафіксувати базу','Set baseline'))),
-    OutlinedButton(onPressed:baseline==null?null:()=>setState(()=>baseline=null),child:Text(t('Скинути базу','Reset baseline'))),
+    FilledButton(onPressed:report==null||busy?null:()=>setState((){baseline=report;baselineIsDemo=reportIsDemo;}),child:Text(t('Зафіксувати базу','Set baseline'))),
+    OutlinedButton(onPressed:baseline==null?null:()=>setState((){baseline=null;baselineIsDemo=false;}),child:Text(t('Скинути базу','Reset baseline'))),
     if(baseline!=null&&report!=null)...[
       const Divider(),
+      if(baselineIsDemo || reportIsDemo) Text(t('Порівняння містить синтетичні дані.','Comparison includes synthetic data.')),
       SelectableText(LocalAssistant.comparison(baseline!,report!,uk:uk)),
       copyButton(t('Копіювати пояснення','Copy explanation'),LocalAssistant.comparison(baseline!,report!,uk:uk)),
       SelectableText(pretty(Analyzer.compare(baseline!,report!))),
@@ -352,7 +355,8 @@ class _ToolboxState extends State<Toolbox> {
       else Text(t('База історії не відкрилась. Записи діють лише до закриття програми; перезапусти її, щоб повторити спробу.',
         'History database did not open. Records last only until the app closes; restart it to try again.')),
     ],
-    FilledButton(onPressed:report==null||busy?null:(){
+    if(report!=null && reportIsDemo) Text(t('Синтетичні звіти не зберігаються в історії.','Synthetic reports are not saved to history.')),
+    FilledButton(onPressed:report==null||busy||reportIsDemo?null:(){
       setState(() {history.insert(0,HistoryStore.summary(report)); if(history.length>30) history.removeLast();});
       persist(rows:true);
     },child:Text(t('Зберегти звіт','Save report'))),
