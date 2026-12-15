@@ -31,6 +31,21 @@ class BrandingTests(unittest.TestCase):
         self.assertIsNotNone(app.find("activity"))
         self.assertEqual(ET.parse(self.res / "drawable/toolbox_icon.xml").getroot().tag, "vector")
 
+    def test_privacy_flags_and_backup_exclusions(self):
+        apply(self.project)
+        app = ET.parse(self.root / "AndroidManifest.xml").getroot().find("application")
+        for flag in ("allowBackup", "fullBackupContent", "usesCleartextTraffic"):
+            self.assertEqual(app.get(ANDROID + flag), "false")
+        self.assertEqual(app.get(ANDROID + "dataExtractionRules"), "@xml/toolbox_data_rules")
+        rules = ET.parse(self.res / "xml/toolbox_data_rules.xml").getroot()
+        for name in ("cloud-backup", "device-transfer"):
+            excludes = rules.find(name).findall("exclude")
+            self.assertEqual({e.get("domain") for e in excludes}, {
+                "root", "file", "database", "sharedpref", "external",
+                "device_root", "device_file", "device_database", "device_sharedpref"
+            })
+            self.assertTrue(all(e.get("path") == "." for e in excludes))
+
     def test_legacy_background(self):
         apply(self.project)
         for directory in ("drawable", "drawable-v21"):

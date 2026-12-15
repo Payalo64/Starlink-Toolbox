@@ -56,3 +56,6 @@ Compact dashboard, smaller status banner and navigation bar, separate About dial
 
 ## Alpha 0.18.0
 Settings self-check runs synthetic fixtures and an isolated in-memory SQLite round trip. It never modifies the real history. Six checks and three automated tests. Native device results remain unverified.
+
+## Alpha 0.19.0
+Privacy hardening: Android backup/transfer exclusions and cleartext restriction, release-mode APK permission inspection, file stream idle timeout and bounded byte buffer. Two Dart tests and one Android XML fixture test. Debug builds may have network permission for tooling; actual merged optimized APK permissions require CI. See PRIVACY.md.

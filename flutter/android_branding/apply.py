@@ -35,6 +35,18 @@ def apply(project):
         raise ValueError("Android application manifest element not found")
     app.set(ANDROID + "label", "STARLINK TOOLBOX")
     app.set(ANDROID + "icon", "@drawable/toolbox_icon")
+    app.set(ANDROID + "allowBackup", "false")
+    app.set(ANDROID + "fullBackupContent", "false")
+    app.set(ANDROID + "usesCleartextTraffic", "false")
+    app.set(ANDROID + "dataExtractionRules", "@xml/toolbox_data_rules")
+    # Android 12+ uses separate cloud backup and device transfer rules.
+    rules = ET.Element("data-extraction-rules")
+    for section in ("cloud-backup", "device-transfer"):
+        block = ET.SubElement(rules, section)
+        for domain in ("root", "file", "database", "sharedpref", "external",
+                       "device_root", "device_file", "device_database", "device_sharedpref"):
+            ET.SubElement(block, "exclude", {"domain": domain, "path": "."})
+    write(ET.ElementTree(rules), root / "res/xml/toolbox_data_rules.xml")
     res = root / "res"
     icon = res / "drawable/toolbox_icon.xml"
     icon.parent.mkdir(parents=True, exist_ok=True)

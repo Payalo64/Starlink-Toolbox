@@ -3,7 +3,7 @@
 Independent offline JSON structure analysis prototype; not affiliated with SpaceX.
 
 - Web 0.7: open [web/index.html](web/index.html) locally, no external connections.
-- Android 0.18.0 alpha (CI pending): adapted Flutter source, five tabs, UA/EN, local preferences and manually saved summary history, structural JSON comparison and clipboard reports.
+- Android 0.19.0 alpha (CI pending): adapted Flutter source, five tabs, UA/EN, local preferences and manually saved summary history, structural JSON comparison and clipboard reports.
 - [Android build instructions](flutter/README.md)
 - [GitHub Actions](../../actions): automated checks and debug APK artifact if the Android workflow succeeds.
 
@@ -50,3 +50,6 @@ Compact dashboard and navigation, separate About dialog, two widget tests and An
 
 ## Alpha 0.18.0 local module self-check
 Settings includes six synthetic checks: JSON parsing, invalid input rejection, comparison, report payload generation, local assistant and isolated in-memory SQLite. Reports pass/fail/skip; no source JSON or history records accessed by the self-check. Does not certify file picker, PDF, durable persistence or equipment. Three regression tests. CI pending.
+
+## Alpha 0.19.0 privacy pass
+Explicit Android backup and cleartext configuration, Android 12+ backup exclusions, optimized APK permission checks, bounded byte buffer and 15-second idle read timeout. See [privacy scope](flutter/PRIVACY.md). Three new tests across Dart and Python. CI pending. This is not a full security certification.

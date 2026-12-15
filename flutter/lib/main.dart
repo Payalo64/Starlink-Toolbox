@@ -120,12 +120,13 @@ class _ToolboxState extends State<Toolbox> {
     const jsonType = XTypeGroup(label: 'JSON', extensions: ['json'], mimeTypes: ['application/json', 'text/plain']);
     final file = await openFile(acceptedTypeGroups: [jsonType]);
     if (file == null) return null;
-    if (await file.length() > Analyzer.maxBytes) throw const FormatException('size');
+    if (await file.length().timeout(const Duration(seconds:15),onTimeout:()=>throw const FormatException('timeout')) > Analyzer.maxBytes) throw const FormatException('size');
     return readJsonText(file.openRead(), Analyzer.maxBytes);
   });
   String message(String code) => switch(code) {
     'ok' => t('Структуру проаналізовано. Це не оцінка справності.', 'Structure analyzed. This is not a health assessment.'),
     'size' => t('Файл перевищує 5 МіБ.', 'File exceeds 5 MiB.'),
+    'timeout' => t('Читання файлу перервано: джерело не відповідає.', 'File reading stopped: source did not respond.'),
     'complex' => t('JSON надто складний.', 'JSON is too complex.'),
     'scalar' => t('Очікується об’єкт або масив.', 'Expected an object or array.'),
     'invalid' => t('Некоректний JSON або UTF-8.', 'Invalid JSON or UTF-8.'),
@@ -384,19 +385,20 @@ class _ToolboxState extends State<Toolbox> {
     const Divider(),
     Text(t('Конфіденційність','Privacy'),style:const TextStyle(fontWeight:FontWeight.bold)),
     Text(t('Вихідні JSON-файли не зберігаються у базі історії. Копіювання звітів передає агреговані дані до системного буфера обміну.','Source JSON files are not stored in history. Copying reports sends aggregate data to the system clipboard.')),
+    Text(t('Локальна SQLite не має окремого шифрування. Android-резервування вимкнено у конфігурації; експортовані файли та системні копії поза контролем програми.','Local SQLite is not separately encrypted. Android backup is disabled in configuration; exported files and system copies are outside app control.')),
     const Divider(),
     moduleChecks(),
     const Divider(),
     Builder(builder:(ctx)=>ListTile(
       leading:const Icon(Icons.info_outline),
       title:Text(t('Про програму','About')),
-      subtitle:const Text('0.18.0 Alpha'),
+      subtitle:const Text('0.19.0 Alpha'),
       trailing:const Icon(Icons.chevron_right),
       onTap:()=>showDialog<void>(context:ctx,builder:(dialog)=>AlertDialog(
         title:const Text('STARLINK TOOLBOX'),
         content:SingleChildScrollView(child:Column(
           mainAxisSize:MainAxisSize.min,crossAxisAlignment:CrossAxisAlignment.start,children:[
-          const Text('0.18.0 Alpha • ПАЯЛЬНИК TECH 🇺🇦'),
+          const Text('0.19.0 Alpha • ПАЯЛЬНИК TECH 🇺🇦'),
           const SizedBox(height:8),
           Text(t('Незалежний прототип. Не афілійований зі SpaceX.','Independent prototype. Not affiliated with SpaceX.')),
           Text(t('Лише локальний структурний аналіз JSON.','Local JSON structure analysis only.')),
@@ -414,7 +416,7 @@ class _ToolboxState extends State<Toolbox> {
     home:Scaffold(appBar:AppBar(title:const Text('STARLINK TOOLBOX'),leading:const Icon(Icons.satellite_alt)),
     body:SafeArea(child:Center(child:ConstrainedBox(constraints:const BoxConstraints(maxWidth:900),child:ListView(
       key:ValueKey<int>(tab),
-      padding:const EdgeInsets.all(8),children:[const Text('0.18.0 ALPHA • ПАЯЛЬНИК TECH',style:TextStyle(fontSize:12)),const SizedBox(height:4),
+      padding:const EdgeInsets.all(8),children:[const Text('0.19.0 ALPHA • ПАЯЛЬНИК TECH',style:TextStyle(fontSize:12)),const SizedBox(height:4),
       switch(tab){0=>overview(),1=>comparison(),2=>reports(),3=>historyPanel(),_=>settings()}])))),
     bottomNavigationBar:NavigationBar(height:64,selectedIndex:tab,onDestinationSelected:(i)=>setState(()=>tab=i),destinations:[
       NavigationDestination(icon:const Icon(Icons.dashboard_outlined),label:t('Огляд','Overview')),
