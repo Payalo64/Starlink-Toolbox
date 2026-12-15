@@ -343,15 +343,16 @@ class _ToolboxState extends State<Toolbox> {
   }
   Widget glossary()=>Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[
     referenceSwitch(false),
-    maintenanceGuide(),
     panel(t('Довідник повідомлень','Alert glossary'),[
     Text(t('Загальні визначення, не оцінка справності.','General definitions, not a health assessment.')),
     TextFormField(initialValue:referenceQuery,onChanged:(v)=>setState(()=>referenceQuery=v),decoration:InputDecoration(
       prefixIcon:const Icon(Icons.search),hintText:t('Пошук за назвою або кодом','Search name or code'))),
     if(MaintenanceReference.search(referenceQuery).isEmpty) Text(t('Нічого не знайдено','No results')),
     for(final e in MaintenanceReference.search(referenceQuery)) ListTile(
-      title:Text(uk?e.$2:e.$3),subtitle:Text(e.$1+'\\n'+(uk?e.$4:e.$5))),
-  ])]);
+      title:Text(uk?e.$2:e.$3),subtitle:Text(e.$1+'\n'+(uk?e.$4:e.$5))),
+  ]),
+    ExpansionTile(title:Text(t('Правила обслуговування','Maintenance guidelines')),children:[maintenanceGuide()]),
+  ]);
   String modelQuery='';
   Widget referenceSwitch(bool modelsSelected)=>Wrap(spacing:8,children:[
     ChoiceChip(label:Text(t('Повідомлення','Alerts')),selected:tab==2,onSelected:(_)=>setState(()=>tab=2)),
