@@ -462,6 +462,43 @@ class _ToolboxState extends State<Toolbox> {
         })),
     ],
   ]);
+  String statusQuery = '';
+  Widget statusReference() {
+    final entries = <(String,String,String,String,String)>[
+      ('Booting','Запуск','Термінал повідомляє про запуск. Це не підтвердження поломки.',
+        'The terminal reports startup. This does not establish a fault.',
+        'https://starlink.com/us/support/article/718b444d-e8c2-eeee-c214-beecc96e44ae'),
+      ('Searching','Пошук','Повідомлення про пошук з’єднання. Причину не можна визначити лише за назвою стану.',
+        'The app reports a connection search. The label alone does not establish the cause.',
+        'https://starlink.com/us/support/article/8dd04f1b-f7b3-882c-3827-a660c5fe48c7'),
+      ('Disconnected','Від’єднано','Програма повідомляє про відсутність з’єднання.',
+        'The app reports that it is disconnected.',
+        'https://starlink.com/tt/support/article/8c2013d8-844d-75bc-ed2b-2d696a5834ed'),
+    ];
+    final query=statusQuery.trim().toLowerCase();
+    final results=entries.where((e)=>query.isEmpty ||
+      [e.$1,e.$2,e.$3,e.$4].any((s)=>s.toLowerCase().contains(query)));
+    return panel(t('Довідник повідомлень','Status message reference'),[
+      Text(t('Ручний пошук публічних повідомлень. Без автоматичної діагностики або підключення.',
+        'Manual lookup of public messages. No automatic diagnosis or connection.')),
+      const SizedBox(height:8),
+      TextFormField(key:const ValueKey('status-reference-search'),initialValue:statusQuery,
+        decoration:InputDecoration(prefixIcon:const Icon(Icons.search),
+          labelText:t('Пошук повідомлення','Find a status message')),
+        onChanged:(v)=>setState(()=>statusQuery=v)),
+      if(results.isEmpty) Text(t('Невідоме повідомлення','Unknown message')),
+      for(final entry in results) ExpansionTile(
+        key:ValueKey('status-'+entry.$1),
+        title:Text(entry.$1),
+        subtitle:Text(t(entry.$2,entry.$1== 'Booting'?'Startup':entry.$1=='Searching'?'Connection search':'Disconnected')),
+        children:[
+          Padding(padding:const EdgeInsets.all(8),child:Text(t(entry.$3,entry.$4))),
+          Padding(padding:const EdgeInsets.all(8),child:SelectableText(entry.$5)),
+        ]),
+      Text(t('Джерело: Starlink Help Center. За невідомими повідомленнями звертайся до офіційної підтримки.',
+        'Source: Starlink Help Center. Contact official support for unknown messages.')),
+    ]);
+  }
   String referenceQuery = '';
   Widget equipmentReference() {
     final entries = <(String,String,String)>[
@@ -555,7 +592,7 @@ class _ToolboxState extends State<Toolbox> {
     body:SafeArea(child:Center(child:ConstrainedBox(constraints:const BoxConstraints(maxWidth:900),child:ListView(
       key:ValueKey<int>(tab),
       padding:const EdgeInsets.all(8),children:[const Text('$appVersion ALPHA • ПАЯЛЬНИК TECH',style:TextStyle(fontSize:12)),const SizedBox(height:4),
-      switch(tab){0=>overview(),1=>comparison(),2=>reports(),3=>historyPanel(),4=>settings(),_=>equipmentReference()}])))),
+      switch(tab){0=>overview(),1=>comparison(),2=>reports(),3=>historyPanel(),4=>settings(),_=>Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[equipmentReference(),statusReference()])}])))),
     bottomNavigationBar:NavigationBar(height:64,selectedIndex:tab,onDestinationSelected:(i)=>setState(()=>tab=i),destinations:[
       NavigationDestination(icon:const Icon(Icons.dashboard_outlined),label:t('Огляд','Overview')),
       NavigationDestination(icon:const Icon(Icons.compare_arrows),label:t('Порівняння','Compare')),
